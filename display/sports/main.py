@@ -29,6 +29,7 @@ logger = logging.getLogger(__name__)
 
 SCOREBOARD_REFRESH = 60  # re-fetch scoreboard when no live game
 LIVE_REFRESH = 5  # re-fetch scoreboard when a game is live
+UPCOMING_TTL = 300  # re-fetch records/leaders for upcoming games
 DETAILS_TTL = 15  # re-fetch game details (players/fouls)
 PANEL_CYCLE = 15  # seconds between stat views (focus mode)
 OVERVIEW_CYCLE = 20  # seconds per game pair (overview mode)
@@ -519,11 +520,30 @@ def run() -> None:
             # gives each team's SEASON leaders (attached by the API as
             # game["leaders"]). Render those as a leaders panel — whatever
             # categories ESPN provided — cycling one category per panel flip.
-            leaders = game.get("leaders") if cfg.get("aggregated") else None
+            if not cfg.get("aggregated") and state == "pre" and event_id:
+                # Single-league feed: scoreboard games carry no records or
+                # season leaders, so fetch them (cached) like favourites gets.
+                key = f"pre:{event_id}"
+                cached = details_cache.get(key)
+                if not cached or (now - cached[0]) >= UPCOMING_TTL:
+                    extras = api_client.get_upcoming_extras(
+                        sport,
+                        event_id,
+                        str(game.get("home_id") or ""),
+                        str(game.get("away_id") or ""),
+                    )
+                    # Keep the last good answer if this fetch failed.
+                    if extras is None and cached:
+                        extras = cached[1]
+                    cached = (now, extras)
+                    details_cache[key] = cached
+                if cached[1]:
+                    game = {**game, **cached[1], "sport": sport}
+            leaders = game.get("leaders")
             has_leaders = isinstance(leaders, dict) and (
                 leaders.get("home") or leaders.get("away")
             )
-            if cfg.get("aggregated") and state == "pre" and has_leaders:
+            if state == "pre" and has_leaders:
                 renderer.render_favorites_upcoming_focus(canvas, game, panel_idx)
             else:
                 game_cfg["render_focus"](canvas, game, details, panel_view)

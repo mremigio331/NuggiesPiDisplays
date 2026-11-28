@@ -84,3 +84,11 @@ def get_settings() -> dict | None:
 def get_log_level() -> str:
     result = _get("/system/log-level", timeout=3)
     return (result or {}).get("log_level", "INFO")
+
+
+def get_upcoming_extras(
+    sport: str, event_id: str, home_id: str = "", away_id: str = ""
+) -> dict | None:
+    return _get(
+        f"/sports/upcoming/{sport}/{event_id}?home_id={home_id}&away_id={away_id}"
+    )

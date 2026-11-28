@@ -118,6 +118,27 @@ def _attach_records(game: dict, sport: str) -> None:
         game["leaders"] = _client.get_summary_leaders(sport, event_id)
 
 
+@router.get("/upcoming/{sport}/{event_id}")
+async def upcoming_extras(
+    sport: str, event_id: str, home_id: str = "", away_id: str = ""
+):
+    """Records + season leaders for one upcoming game in any single league."""
+    game = {
+        "state": "pre",
+        "event_id": event_id,
+        "home_id": home_id,
+        "away_id": away_id,
+    }
+    _attach_records(game, sport)
+    return JSONResponse(
+        {
+            "home_record": game.get("home_record", ""),
+            "away_record": game.get("away_record", ""),
+            "leaders": game.get("leaders") or {"home": [], "away": []},
+        }
+    )
+
+
 def collect_favorite_team_games(favorites: dict[str, list[str]]) -> list[dict]:
     """Per favourited team: its last game + its live-or-next game, grouped.
 
