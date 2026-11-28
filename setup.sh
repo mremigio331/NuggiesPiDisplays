@@ -252,7 +252,7 @@ $USER ALL=(ALL) NOPASSWD: $PYTHON $SCRIPT_DIR/wifi_setup/device_name.py --set *
 # System commands called by the API.
 # The trailing '' and '*' BOTH matter: a command listed with no argument spec
 # only matches an invocation with ZERO arguments, but the API always calls
-# `setup.sh --update` (and --dev/--prod). Without an argument wildcard, sudo
+# "setup.sh --update" (and --dev/--prod). Without an argument wildcard, sudo
 # refuses the argument-bearing form with "a password is required" and the
 # detached update silently never runs. The '*' authorises the flag argument;
 # the script path is fixed so this does not broaden the grant to other scripts.
