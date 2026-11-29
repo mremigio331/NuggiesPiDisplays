@@ -1,4 +1,5 @@
 import React from "react";
+import { gameStartLabel, EspnLink } from "./gameTime";
 import TeamRow from "./TeamRow";
 import { isFavoriteGame } from "../../utility/favorites";
 
@@ -73,10 +74,11 @@ export default function SoccerGameCard({ game, favoriteTeams, activeEventIds }) 
         )}
 
         {state === "pre" && status_detail && (
-          <span style={{ color: "#666", fontSize: "0.75rem" }}>{status_detail}</span>
+          <span style={{ color: "#666", fontSize: "0.75rem" }}>{gameStartLabel(game)}</span>
         )}
 
         <span style={{ marginLeft: "auto", display: "flex", gap: 6, alignItems: "center" }}>
+          <EspnLink game={game} />
           {isActive && (
             <span
               style={{ fontSize: "0.65rem", color: "#2196f3", fontWeight: 700, letterSpacing: 0.5 }}

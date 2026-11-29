@@ -241,7 +241,17 @@ def _parse_base_game(
         "period": status.get("period", 0),
         "state": stype.get("state", "pre"),
         "game_date": event.get("date", ""),
+        "espn_url": _espn_url(event),
     }
+
+
+def _espn_url(event: dict) -> str:
+    """Gamecast link for an event, or "" when ESPN gives none."""
+    links = event.get("links") or []
+    for link in links:
+        if "event" in (link.get("rel") or []) and link.get("href"):
+            return link["href"]
+    return links[0].get("href", "") if links else ""
 
 
 def _parse_possession(situation: dict, home_id: str, away_id: str) -> str | None:

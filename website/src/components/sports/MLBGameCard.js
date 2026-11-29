@@ -1,4 +1,5 @@
 import React from "react";
+import { gameStartLabel, EspnLink } from "./gameTime";
 import TeamRow from "./TeamRow";
 import { isFavoriteGame } from "../../utility/favorites";
 
@@ -55,7 +56,7 @@ function mlbInningLabel(game) {
   }
 
   if (state === "post") return "Final";
-  return status_detail || "Scheduled";
+  return gameStartLabel(game) || "Scheduled";
 }
 
 export default function MLBGameCard({ game, favoriteTeams, activeEventIds }) {
@@ -114,6 +115,7 @@ export default function MLBGameCard({ game, favoriteTeams, activeEventIds }) {
         </span>
 
         <span style={{ marginLeft: "auto", display: "flex", gap: 6, alignItems: "center" }}>
+          <EspnLink game={game} />
           {isActive && (
             <span
               style={{ fontSize: "0.65rem", color: "#2196f3", fontWeight: 700, letterSpacing: 0.5 }}
