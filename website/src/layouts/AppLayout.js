@@ -37,7 +37,7 @@ export default function AppLayout({ children }) {
     onSuccess: (saved) => qc.setQueryData(["timers"], saved),
   });
 
-  const goHome = () => navigate(mode ? `/${mode}` : "/");
+  const goHome = () => navigate("/");
 
   return (
     <div className="ml-shell">
