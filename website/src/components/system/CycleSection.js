@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { DISPLAY_MODES } from "../../constants/display";
+import CycleViewsEditor, { cycleHelpers, labelFor } from "../cycle/CycleViewsEditor";
 import { useNotify } from "../../hooks/useNotify";
 import {
   createCycle,
@@ -10,8 +10,6 @@ import {
   stopCycle,
   updateCycle,
 } from "../../services/API";
-
-const labelFor = (mode) => (DISPLAY_MODES.find((d) => d.key === mode) || {}).label || mode;
 
 export default function CycleSection() {
   const qc = useQueryClient();
@@ -42,63 +40,20 @@ export default function CycleSection() {
 
   if (!data) return null;
 
-  const modeOptions = data.mode_options;
-  const allOption = data.all_option;
-  // Sports picks several leagues (or All); Flights picks one option.
-  const isMulti = (mode) => (data.multi_option_modes ?? ["sports"]).includes(mode);
-  const optionsFor = (mode) => {
-    const opts = modeOptions[mode] || [];
-    if (!opts.length) return [];
-    return isMulti(mode) ? [{ key: allOption, label: "All" }, ...opts] : opts;
-  };
-  const optionLabels = (view) =>
-    (view.options || [])
-      .map((key) => (optionsFor(view.mode).find((o) => o.key === key) || {}).label || key)
-      .join(", ");
-  const newView = (mode) => {
-    const opts = optionsFor(mode);
-    if (!opts.length) return { mode, options: undefined };
-    return { mode, options: [isMulti(mode) ? allOption : opts[0].key] };
-  };
-
-  const setView = (i, patch) =>
-    setDraft({
-      ...draft,
-      views: draft.views.map((v, idx) => (idx === i ? { ...v, ...patch } : v)),
-    });
-  // All and specific picks are exclusive: tapping All clears the rest, tapping
-  // a league drops All, and un-picking the last league falls back to All.
-  const toggleOption = (i, key) => {
-    if (!isMulti(draft.views[i].mode)) {
-      setView(i, { options: [key] });
-      return;
-    }
-    const current = draft.views[i].options || [];
-    let next;
-    if (key === allOption) next = [allOption];
-    else if (current.includes(key)) next = current.filter((k) => k !== key);
-    else next = [...current.filter((k) => k !== allOption), key];
-    setView(i, { options: next.length ? next : [allOption] });
-  };
-  const moveView = (i, delta) => {
-    const views = [...draft.views];
-    [views[i], views[i + delta]] = [views[i + delta], views[i]];
-    setDraft({ ...draft, views });
-  };
-  const removeView = (i) =>
-    setDraft({ ...draft, views: draft.views.filter((_, idx) => idx !== i) });
+  const { optionLabels, countTurns } = cycleHelpers(data);
 
   const summarize = (cycle) =>
     cycle.views
       .map((v) => labelFor(v.mode) + (v.options?.length ? ` · ${optionLabels(v)}` : ""))
       .join(" → ");
 
+  const draftTurns = draft ? countTurns(draft.views) : 0;
+
   return (
     <div className="m-card">
-      <div className="m-card-title">Cycle</div>
+      <div className="m-card-title">Saved cycles</div>
       <div style={{ color: "#888", fontSize: "0.72rem", marginBottom: "0.6rem" }}>
-        Save a named list of views and rotate through them. Picking a mode or pressing a board
-        button stops the cycle.
+        Named lists of views you can start any time or from a schedule rule.
       </div>
 
       {data.saved.length === 0 && !draft && (
@@ -175,91 +130,21 @@ export default function CycleSection() {
             />
           </div>
 
-          {draft.views.map((view, i) => (
-            <div
-              key={i}
-              style={{
-                display: "flex",
-                flexWrap: "wrap",
-                gap: 8,
-                alignItems: "center",
-                marginBottom: 10,
-              }}
-            >
-              <select
-                className="m-input"
-                style={{ flex: "1 1 8rem" }}
-                value={view.mode}
-                onChange={(e) => setView(i, newView(e.target.value))}
-              >
-                {data.modes.map((m) => (
-                  <option key={m} value={m}>
-                    {labelFor(m)}
-                  </option>
-                ))}
-              </select>
-              {optionsFor(view.mode).length > 0 && (
-                <div
-                  style={{ flex: "1 1 100%", order: 1, display: "flex", flexWrap: "wrap", gap: 6 }}
-                >
-                  {optionsFor(view.mode).map((o) => {
-                    const on = (view.options || []).includes(o.key);
-                    return (
-                      <button
-                        key={o.key}
-                        className={`m-btn ${on ? "m-btn-active" : "m-btn-neutral"}`}
-                        style={{ flex: "0 0 auto", height: 32, padding: "0 10px", fontSize: "0.72rem" }}
-                        aria-pressed={on}
-                        onClick={() => toggleOption(i, o.key)}
-                      >
-                        {o.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-              {optionsFor(view.mode).length > 0 && (
-                <div
-                  className="m-notif m-notif-info"
-                  style={{ flex: "1 1 100%", order: 2, fontSize: "0.72rem", padding: "6px 10px" }}
-                >
-                  {(() => {
-                    const picks = view.options || [];
-                    const count = picks.includes(allOption) ? data.all_count : picks.length;
-                    const total = count * draft.minutes;
-                    return count > 1
-                      ? `Each sport shows for ${draft.minutes} min before the next. ${count} sports here = ${total} min.`
-                      : `Shows for ${draft.minutes} min before the next view.`;
-                  })()}
-                </div>
-              )}
-              <button
-                className="m-btn m-btn-neutral"
-                style={{ flex: "0 0 auto" }}
-                disabled={i === 0}
-                onClick={() => moveView(i, -1)}
-                aria-label="Move up"
-              >
-                ▲
-              </button>
-              <button
-                className="m-btn m-btn-neutral"
-                style={{ flex: "0 0 auto" }}
-                disabled={i === draft.views.length - 1}
-                onClick={() => moveView(i, 1)}
-                aria-label="Move down"
-              >
-                ▼
-              </button>
-              <button
-                className="m-btn m-btn-danger"
-                style={{ flex: "0 0 auto" }}
-                onClick={() => removeView(i)}
-              >
-                Remove
-              </button>
-            </div>
-          ))}
+          <CycleViewsEditor
+            data={data}
+            views={draft.views}
+            minutes={draft.minutes}
+            onChange={(views) => setDraft({ ...draft, views })}
+          />
+
+          <div
+            className="m-notif m-notif-info"
+            style={{ fontSize: "0.72rem", padding: "6px 10px", marginTop: 8 }}
+          >
+            {draftTurns < 2
+              ? "Pick at least 2 views."
+              : `${draftTurns} turns × ${draft.minutes} min = ${draftTurns * draft.minutes} min per loop.`}
+          </div>
         </div>
       )}
 
@@ -267,16 +152,8 @@ export default function CycleSection() {
         {draft ? (
           <>
             <button
-              className="m-btn m-btn-neutral"
-              onClick={() =>
-                setDraft({ ...draft, views: [...draft.views, newView(data.modes[0])] })
-              }
-            >
-              Add View
-            </button>
-            <button
               className="m-btn m-btn-primary"
-              disabled={saveMut.isPending}
+              disabled={saveMut.isPending || draftTurns < 2}
               onClick={() => {
                 if (!draft.name.trim()) {
                   setNameMissing(true);
@@ -300,9 +177,7 @@ export default function CycleSection() {
         ) : (
           <button
             className="m-btn m-btn-neutral"
-            onClick={() =>
-              setDraft({ name: "", minutes: data.minutes.min, views: [newView(data.modes[0])] })
-            }
+            onClick={() => setDraft({ name: "", minutes: data.minutes.min, views: [] })}
           >
             New Cycle
           </button>

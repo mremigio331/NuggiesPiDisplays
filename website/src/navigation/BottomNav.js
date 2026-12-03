@@ -11,6 +11,7 @@ const TABS = [
   { label: "Stocks", icon: "📈", path: "/stocks" },
   { label: "Text", icon: "💬", path: "/text" },
   { label: "Weather", icon: "🌤️", path: "/weather" },
+  { label: "Cycle", icon: "🔁", path: "/cycle" },
 ];
 
 export default function BottomNav() {

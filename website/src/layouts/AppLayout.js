@@ -15,6 +15,8 @@ export default function AppLayout({ children }) {
   const { data: status } = useSystemStatus({ refetchInterval: 8000 });
   const running = status?.running ?? false;
   const mode = status?.active_display ?? null;
+  // Set while a cycle rotates the display (saved or quick).
+  const cycleName = status?.cycle_name ?? null;
 
   // Shares the ["updateStatus"] cache with the System page. Poll every 5 min so
   // the amber indicator appears without needing a reload.
@@ -64,6 +66,16 @@ export default function AppLayout({ children }) {
               />
             )
           )}
+          {cycleName && (
+            <button
+              className="ml-status-chip ml-cycle-chip"
+              title={`Cycling: ${cycleName}`}
+              aria-label={`Cycling: ${cycleName}`}
+              onClick={() => navigate("/cycle")}
+            >
+              🔁 <span>CYCLE</span>
+            </button>
+          )}
           <div className="ml-status-chip">
             <span className={`ml-dot ${running ? "on" : "off"}`} />
             <span>{running ? mode.toUpperCase() : "OFF"}</span>
@@ -74,7 +86,10 @@ export default function AppLayout({ children }) {
       {doneTimers.length > 0 && pathname !== "/clock" && (
         <div className="ml-timer-banner" role="alert">
           <span onClick={() => navigate("/clock")}>
-            ⏰ {doneTimers.length === 1 ? `${doneTimers[0].label} is done` : `${doneTimers.length} timers are done`}
+            ⏰{" "}
+            {doneTimers.length === 1
+              ? `${doneTimers[0].label} is done`
+              : `${doneTimers.length} timers are done`}
           </span>
           <button
             className="m-btn m-btn-danger"

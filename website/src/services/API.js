@@ -58,6 +58,7 @@ export const createCycle = (body) => handle(api.post("/system/cycles", body));
 export const updateCycle = (id, body) => handle(api.put(`/system/cycles/${id}`, body));
 export const deleteCycle = (id) => handle(api.delete(`/system/cycles/${id}`));
 export const startCycle = (id) => handle(api.post(`/system/cycles/${id}/start`));
+export const startQuickCycle = (body) => handle(api.post("/system/cycles/quick/start", body));
 export const stopCycle = () => handle(api.post("/system/cycles/stop"));
 // Timers. Every call returns { now, timers:[{id,label,ends_at,created_at,done}],
 // max_count, max_label, max_seconds, snooze_seconds }. ends_at is epoch seconds.

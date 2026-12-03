@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useSystemStatus } from "../../hooks/useSystemStatus";
 import { DISPLAY_MODES, LOG_LEVELS } from "../../constants/display";
-import CycleSection from "../../components/system/CycleSection";
 import HealthSection from "../../components/system/HealthSection";
 import DeviceNameSection from "../../components/system/DeviceNameSection";
 import {
@@ -1405,7 +1404,6 @@ export default function System() {
 
       {tab === "schedule" && (
         <>
-          <CycleSection />
           <ScheduleSection />
         </>
       )}

@@ -716,3 +716,10 @@
   color: #f0a800;
   border: 1px solid #4a3a10;
 }
+
+/* Shown while a cycle rotates the display; tap to open the Cycle tab. */
+.ml-cycle-chip {
+  cursor: pointer;
+  color: #4a9fe8;
+  border-color: #2a5a8a;
+}
