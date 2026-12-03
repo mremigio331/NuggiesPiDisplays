@@ -34,6 +34,10 @@ CYCLE_SECONDS = 5
 
 def _build_queue(settings: dict) -> list[dict]:
     symbols = settings.get("stock_abbrs", [])
+    # A cycle view can pin the board to one symbol; ignore a stale pin.
+    pinned = str(settings.get("cycle_symbol") or "").upper()
+    if pinned in symbols:
+        symbols = [pinned]
     cycles = [c for c in settings.get("stock_cycles", []) if c.get("enabled")]
     return [{"symbol": s, "cycle_key": c["key"]} for s in symbols for c in cycles]
 

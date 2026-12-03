@@ -69,6 +69,23 @@ def _tick() -> None:
         _index, _next_at = index, now + seconds
 
 
+def start_now(cycle: dict) -> None:
+    """Show a just-started cycle's first view right away.
+
+    The ticker waits while the display is off, so without this, starting a
+    cycle on a powered-off board would leave it dark. Starting a cycle is a
+    clear ask to show it, so this also turns the display on.
+    """
+    global _signature, _index, _next_at
+    steps = cycle_steps(cycle)
+    if not steps:
+        return
+    seconds = cycle["minutes"] * 60
+    _show(steps[0])
+    _signature = (cycle["id"], seconds, tuple(steps))
+    _index, _next_at = 0, time.monotonic() + seconds
+
+
 async def run_cycler() -> None:
     logger.info("Display cycler started (tick %ss)", TICK_SECONDS)
     while True:

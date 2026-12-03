@@ -25,6 +25,8 @@ import logging
 from datetime import datetime
 
 from helpers.config import (
+    CYCLE_ALL_OPTION,
+    STOCKS_CYCLE_SYMBOL_KEY,
     read_flight,
     read_schedule,
     read_settings,
@@ -57,8 +59,32 @@ def _apply_option(mode: str, option: str | None) -> None:
     chosen sub-option:
       sports  option -> settings["sports"]["sport"]
       flight  "airlines" / "planes" -> settings["flight"]["airlines_only"]
+      weather screen -> settings["weather"]["locked_view"] ("all" unlocks)
+      stocks  symbol -> settings["stocks"]["cycle_symbol"] ("all" or none clears)
     """
+    if mode == "stocks":
+        settings = read_settings()
+        stocks = settings.setdefault("stocks", {})
+        symbol = option if option and option != CYCLE_ALL_OPTION else None
+        if stocks.get(STOCKS_CYCLE_SYMBOL_KEY) != symbol:
+            if symbol:
+                stocks[STOCKS_CYCLE_SYMBOL_KEY] = symbol
+            else:
+                stocks.pop(STOCKS_CYCLE_SYMBOL_KEY, None)
+            write_settings(settings)
+            logger.info("Schedule: stocks symbol %s", symbol or "all")
+        return
     if not option:
+        return
+    if mode == "weather":
+        settings = read_settings()
+        weather = settings.setdefault("weather", {})
+        view = "" if option == CYCLE_ALL_OPTION else option
+        if weather.get("locked_view") != view:
+            weather["locked_view"] = view
+            weather.pop("locked_until", None)
+            write_settings(settings)
+            logger.info("Schedule: weather screen %s", view or "all")
         return
     if mode == "flight":
         flight = read_flight()

@@ -45,11 +45,44 @@ def write_section(key: str, section: dict) -> None:
 
 def clear_weather_lock(settings: dict) -> None:
     """Picking a display by hand (website or button) ends the weather screen
-    lock. Mutates *settings*; the caller writes them."""
+    lock and a cycle's stocks symbol pin. Mutates *settings*; the caller
+    writes them."""
     weather = settings.get("weather")
     if isinstance(weather, dict):
         weather["locked_view"] = ""
         weather.pop("locked_until", None)
+    stocks = settings.get("stocks")
+    if isinstance(stocks, dict):
+        stocks.pop(STOCKS_CYCLE_SYMBOL_KEY, None)
+
+
+# A cycle's stocks view pins the board to one symbol through this key in the
+# stocks settings. Absent (or not in stock_abbrs) means show every symbol.
+STOCKS_CYCLE_SYMBOL_KEY = "cycle_symbol"
+
+# Weather screens a cycle view can show. Keys match VALID_VIEWS in
+# endpoints/weather/_lock.py and SCREENS in display/weather/main.py.
+WEATHER_VIEW_OPTIONS = [
+    {"key": "current", "label": "Now"},
+    {"key": "hourly", "label": "Hourly"},
+    {"key": "forecast", "label": "5-Day"},
+    {"key": "sky", "label": "Sky"},
+]
+
+
+def cycle_mode_options() -> dict:
+    """Sub-options a cycle view can pick: the schedule's, plus weather screens
+    and the user's own stock symbols. Kept apart from schedule_mode_options so
+    schedule rules are unchanged."""
+    options = schedule_mode_options()
+    options["weather"] = list(WEATHER_VIEW_OPTIONS)
+    symbols = (read_settings().get("stocks") or {}).get("stock_abbrs") or []
+    options["stocks"] = [
+        {"key": str(s).upper(), "label": str(s).upper()} for s in symbols if s
+    ]
+    if not options["stocks"]:
+        del options["stocks"]
+    return options
 
 
 # --- Flight ----------------------------------------------------------------- #
@@ -456,7 +489,15 @@ CYCLE_ALL_OPTION = "all"  # a sports view that shows every league in turn
 # Modes whose cycle view may pick several options (shown in turn) or "all".
 # Every other mode with options picks exactly one (Flights: All planes or
 # Airlines only).
-CYCLE_MULTI_OPTION_MODES = ("sports",)
+CYCLE_MULTI_OPTION_MODES = ("sports", "weather", "stocks")
+# Modes where "all" opens into one stop per option (each league in
+# turn). Elsewhere "all" is a single stop showing the mode's normal
+# rotation (every weather screen, every stock symbol).
+CYCLE_ALL_EXPANDS_MODES = ("sports",)
+# The unsaved cycle started from the Cycle tab checklist. It lives beside the
+# saved ones under this fixed id and is never listed with them.
+QUICK_CYCLE_ID = "quick"
+QUICK_CYCLE_NAME = "Quick cycle"
 _CYCLE_ALL_EXCLUDES = ("favorites",)
 
 
@@ -466,7 +507,7 @@ def _normalize_cycle_view(raw) -> dict | None:
     if mode not in _DISPLAY_MODES:
         return None
     view = {"mode": mode}
-    mode_opts = [o["key"] for o in schedule_mode_options().get(mode, [])]
+    mode_opts = [o["key"] for o in cycle_mode_options().get(mode, [])]
     valid = set(mode_opts)
     if valid and mode not in CYCLE_MULTI_OPTION_MODES:
         picked = raw.get("options")
@@ -517,11 +558,15 @@ def normalize_cycles(raw) -> dict:
     """Tolerates a missing block, so older devices load with no saved cycles."""
     raw = raw if isinstance(raw, dict) else {}
     saved = [normalize_cycle(c) for c in raw.get("saved", []) or []]
-    saved = [c for c in saved if c]
+    saved = [c for c in saved if c and c["id"] != QUICK_CYCLE_ID]
+    quick = normalize_cycle(raw.get("quick")) if raw.get("quick") else None
+    if quick is not None:
+        quick = {**quick, "id": QUICK_CYCLE_ID, "name": QUICK_CYCLE_NAME}
+    ids = {c["id"] for c in saved} | ({QUICK_CYCLE_ID} if quick else set())
     active_id = raw.get("active_id")
-    if active_id not in {c["id"] for c in saved}:
+    if active_id not in ids:
         active_id = None
-    return {"active_id": active_id, "saved": saved}
+    return {"active_id": active_id, "saved": saved, "quick": quick}
 
 
 def read_cycles() -> dict:
@@ -538,17 +583,29 @@ def write_cycles(cycles: dict) -> dict:
 
 def active_cycle() -> dict | None:
     cycles = read_cycles()
+    if cycles["active_id"] == QUICK_CYCLE_ID:
+        return cycles["quick"]
     return next((c for c in cycles["saved"] if c["id"] == cycles["active_id"]), None)
 
 
 def set_active_cycle(cycle_id: str | None) -> bool:
     """Start a saved cycle, or stop cycling with None. False if it's not saved."""
     cycles = read_cycles()
-    if cycle_id is not None and cycle_id not in {c["id"] for c in cycles["saved"]}:
+    known = {c["id"] for c in cycles["saved"]}
+    if cycles["quick"]:
+        known.add(QUICK_CYCLE_ID)
+    if cycle_id is not None and cycle_id not in known:
         return False
     if cycles["active_id"] != cycle_id:
+        was_cycling = cycles["active_id"] is not None
         cycles["active_id"] = cycle_id
         write_cycles(cycles)
+        if was_cycling:
+            # Drop the screen/symbol pins the cycle set, so the display goes
+            # back to its normal rotation instead of staying pinned.
+            settings = read_settings()
+            clear_weather_lock(settings)
+            write_settings(settings)
     return True
 
 
@@ -569,7 +626,7 @@ def cycle_steps(cycle: dict) -> list[tuple]:
     for view in cycle["views"]:
         options = view.get("options") or [None]
         for option in options:
-            if option == CYCLE_ALL_OPTION:
+            if option == CYCLE_ALL_OPTION and view["mode"] in CYCLE_ALL_EXPANDS_MODES:
                 steps.extend((view["mode"], league) for league in leagues)
             else:
                 steps.append((view["mode"], option))
