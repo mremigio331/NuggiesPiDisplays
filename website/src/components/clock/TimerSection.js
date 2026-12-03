@@ -9,8 +9,8 @@ const hint = { color: "#888", fontSize: "0.72rem" };
 
 // Slider snap stops (seconds): fine steps for short timers, coarse for long.
 const LENGTH_STOPS = [
-  60, 120, 180, 300, 600, 900, 1200, 1800, 2700,
-  3600, 5400, 7200, 10800, 14400, 21600, 28800, 43200, 86400,
+  60, 120, 180, 300, 600, 900, 1200, 1800, 2700, 3600, 5400, 7200, 10800, 14400, 21600, 28800,
+  43200, 86400,
 ];
 const DEFAULT_STOP = LENGTH_STOPS.indexOf(300);
 
@@ -25,8 +25,7 @@ const boardChar = (ch) => {
 const clockRowFit = (clock) => (clock?.display_mode === "multi" ? 16 : 12) - 6;
 
 // 45 min, 1 hr, 1.5 hr, 24 hr
-const lengthLabel = (s) =>
-  s < 3600 ? `${s / 60} min` : `${Number((s / 3600).toFixed(1))} hr`;
+const lengthLabel = (s) => (s < 3600 ? `${s / 60} min` : `${Number((s / 3600).toFixed(1))} hr`);
 
 const endsLabel = (endsAt) =>
   new Date(endsAt * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -78,8 +77,7 @@ export default function TimerSection() {
     labelWarnings.push(`Too long for the clock row. Use ${clockFit} letters or fewer.`);
   }
 
-  const add = () =>
-    addMut.mutate(kind === "in" ? { label, seconds: length } : { label, at });
+  const add = () => addMut.mutate(kind === "in" ? { label, seconds: length } : { label, at });
 
   return (
     <div id="timers" style={{ marginTop: 20 }}>
@@ -200,10 +198,7 @@ export default function TimerSection() {
               </div>
               <div className="m-btn-row">
                 {done && (
-                  <button
-                    className="m-btn m-btn-neutral"
-                    onClick={() => snoozeMut.mutate(t.id)}
-                  >
+                  <button className="m-btn m-btn-neutral" onClick={() => snoozeMut.mutate(t.id)}>
                     +{Math.round(data.snooze_seconds / 60)} min
                   </button>
                 )}
