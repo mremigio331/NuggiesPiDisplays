@@ -974,6 +974,51 @@ class ESPNClient:
                         }
                     )
 
+            # Shootout attempts. ESPN logs each attempt as a play after the
+            # "Start of Shootout" marker: a "Goal" play when it scores, any
+            # other play (e.g. "Shot" = saved) when it does not. Each attempt
+            # has a "shooter"/"scorer" participant. Only present once a shootout
+            # has started, so normal games carry no "shootout" key.
+            so_attempts: dict[str, list[bool]] = {"away": [], "home": []}
+            so_last: dict | None = None
+            so_started = False
+            for play in raw.get("plays") or []:
+                play_text = (play.get("text") or "").lower()
+                if "start of shootout" in play_text:
+                    so_started = True
+                    continue
+                if not so_started:
+                    continue
+                shooter = None
+                for participant in play.get("participants") or []:
+                    if participant.get("type") in ("shooter", "scorer"):
+                        shooter = (participant.get("athlete") or {}).get(
+                            "displayName", ""
+                        )
+                        break
+                if shooter is None:
+                    continue
+                tid = str((play.get("team") or {}).get("id", ""))
+                side = home_away_map.get(tid, "away")
+                scored = (play.get("type") or {}).get("text", "") == "Goal"
+                # If ESPN logs a shot and then a goal for the same attempt,
+                # keep one entry (the latest) instead of counting it twice.
+                if (
+                    so_last
+                    and so_last["side"] == side
+                    and so_last["name"] == shooter
+                    and so_attempts[side]
+                ):
+                    so_attempts[side].pop()
+                so_attempts[side].append(scored)
+                so_last = {"side": side, "name": shooter, "scored": scored}
+            if so_started:
+                result["shootout"] = {
+                    "away": so_attempts["away"],
+                    "home": so_attempts["home"],
+                    "last": so_last,
+                }
+
             # On-ice players — top-level "onIce" list (NOT inside situation).
             # Each item has "entries" with "athleteid" strings. We determine
             # home/away by cross-referencing the first athlete in player_map.

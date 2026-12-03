@@ -1223,7 +1223,8 @@ def _render_hockey_left_panel(canvas, game: dict, details: dict | None = None) -
 
     if state == "in":
         p_label = _nhl_period_label(period)
-        full_status = f"{p_label} {clock}" if clock else p_label
+        # The shootout has no running clock, so show just "SO".
+        full_status = f"{p_label} {clock}" if clock and period < 5 else p_label
         while len(full_status) * _CW > LEFT_W and " " in full_status:
             full_status = full_status.rsplit(" ", 1)[0]
         _draw_text(canvas, full_status, _center_x(full_status, 0, LEFT_W), 28, yellow)
@@ -1243,6 +1244,69 @@ def _render_hockey_left_panel(canvas, game: dict, details: dict | None = None) -
             :7
         ]
         _draw_focus_status(canvas, game, st, gray)
+
+
+def _draw_shootout_dot(canvas, x: int, y: int, state: str, col) -> None:
+    """3x3 marker with its top-left at (x, y).
+
+    state: "goal" = filled team color, "miss" = X in team color,
+    "pending" = dim hollow square (a shot still to come in the first 3 rounds).
+    """
+    if state == "goal":
+        pixels = [(i, j) for i in range(3) for j in range(3)]
+    elif state == "miss":
+        pixels = [(0, 0), (2, 0), (1, 1), (0, 2), (2, 2)]
+    else:
+        col = _color(50, 50, 50)
+        pixels = [(i, j) for i in range(3) for j in range(3) if (i, j) != (1, 1)]
+    r, g, b = (col.red, col.green, col.blue) if hasattr(col, "red") else col
+    for i, j in pixels:
+        canvas.SetPixel(x + i, y + j, r, g, b)
+
+
+def _render_hockey_right_shootout(canvas, game: dict, details: dict) -> None:
+    """Right panel during a shootout — one row of shot markers per team.
+
+    y=6      "SHOOTOUT" header, y=7 separator
+    y=14/22  team abbreviation, then up to 5 markers: filled = scored,
+             X = missed, hollow = shot still to come (min 3 per team)
+    y=30     last shooter's name (team color) + green G (scored) / red X
+    """
+    away_col = _team_text_color(game, "away")
+    home_col = _team_text_color(game, "home")
+    white = _color(210, 210, 210)
+
+    _draw_text(canvas, "SHOOTOUT", _center_x("SHOOTOUT", RIGHT_X, RIGHT_W), 6, white)
+    for x in range(RIGHT_X, MATRIX_W):
+        canvas.SetPixel(x, 7, 40, 40, 40)
+
+    so = details.get("shootout") or {}
+    max_dots = 5
+    dot_x0 = RIGHT_X + 3 * _CW + 3
+    for side, col, y in (("away", away_col, 14), ("home", home_col, 22)):
+        abbr = str(game.get(f"{side}_team", "???"))[:3]
+        _draw_text(canvas, abbr, RIGHT_X + 1, y, col)
+        shots = list(so.get(side, []))[-max_dots:]
+        slots = max(3, len(shots))
+        for i in range(slots):
+            if i < len(shots):
+                state = "goal" if shots[i] else "miss"
+            else:
+                state = "pending"
+            _draw_shootout_dot(canvas, dot_x0 + i * 4, y - 5, state, col)
+
+    last = so.get("last")
+    if last:
+        side = last.get("side", "away")
+        col = away_col if side == "away" else home_col
+        mark, mark_col = (
+            ("G", _color(0, 255, 0)) if last.get("scored") else ("X", _color(255, 0, 0))
+        )
+        mark_x = MATRIX_W - _CW
+        _draw_player_name(
+            canvas, last.get("name", ""), RIGHT_X + 1, 30, col, max_x=mark_x - 1
+        )
+        _draw_text(canvas, mark, mark_x, 30, mark_col)
 
 
 def _render_hockey_right_stats(canvas, game: dict, details: dict | None) -> None:
@@ -1400,7 +1464,10 @@ def render_hockey_game(
     canvas.Clear()
     _draw_divider(canvas)
     _render_hockey_left_panel(canvas, game, details)
-    if panel_view in _NHL_LEADER_VIEWS:
+    if game.get("state") == "in" and (details or {}).get("shootout"):
+        # Shootout in progress: pin the right panel to the shootout tracker.
+        _render_hockey_right_shootout(canvas, game, details)
+    elif panel_view in _NHL_LEADER_VIEWS:
         header, stat_key = _NHL_LEADER_VIEWS[panel_view]
         _render_hockey_right_leaders(canvas, game, details, header, stat_key)
     elif panel_view == "scoring":
