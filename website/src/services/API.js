@@ -132,6 +132,7 @@ export const getNBAScoreboard = () => handle(api.get("/sports/nba/scoreboard"));
 export const getWNBAScoreboard = () => handle(api.get("/sports/wnba/scoreboard"));
 export const getMLBScoreboard = () => handle(api.get("/sports/mlb/scoreboard"));
 export const getNHLScoreboard = () => handle(api.get("/sports/nhl/scoreboard"));
+export const getPWHLScoreboard = () => handle(api.get("/sports/pwhl/scoreboard"));
 // Football — one sport per league (nfl, ncaaf, …), same payload shape
 export const getFootballScoreboard = (sport = "nfl") =>
   handle(api.get(`/sports/${sport}/scoreboard`));

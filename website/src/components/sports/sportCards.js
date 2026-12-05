@@ -16,6 +16,7 @@ export const SPORT_CARDS = {
   wnba: NBAGameCard, // basketball shares the NBA card
   mlb: MLBGameCard,
   nhl: NHLGameCard,
+  pwhl: NHLGameCard, // hockey shares the NHL card
   nfl: FootballGameCard,
   ncaaf: FootballGameCard,
   nwsl: SoccerGameCard,
@@ -37,6 +38,7 @@ export const SPORT_LABELS = {
   nfl: "NFL",
   ncaaf: "NCAA Football",
   nhl: "NHL",
+  pwhl: "PWHL",
   nwsl: "NWSL",
   epl: "Premier League",
   laliga: "La Liga",
@@ -51,6 +53,7 @@ export const LEAGUES = [
   "nfl",
   "ncaaf",
   "nhl",
+  "pwhl",
   "nwsl",
   "epl",
   "laliga",

@@ -17,12 +17,35 @@ ESPN_LEAGUE_PATHS: dict[str, str] = {
     "nfl": "football/nfl",
     "ncaaf": "football/college-football",
     "nhl": "hockey/nhl",
+    "pwhl": "hockey/pwhl",
     # Soccer leagues are each their own sport key → ESPN "soccer/<slug>" path.
     # Keep in sync with SOCCER_SPORTS in api/endpoints/sports/soccer.py.
     "nwsl": "soccer/usa.nwsl",
     "epl": "soccer/eng.1",
     "laliga": "soccer/esp.1",
     "bundesliga": "soccer/ger.1",
+}
+
+# Fallback team colors for leagues whose ESPN teams feed has none (PWHL returns
+# null color and alternateColor for every team, which would paint every team the
+# same default navy). Keyed by ESPN league path, then team id →
+# (color, alternateColor). ESPN's own values always win; these only fill blanks.
+# Seattle and Vancouver are approximate (no published hex codes).
+_FALLBACK_TEAM_COLORS: dict[str, dict[str, tuple[str, str]]] = {
+    "hockey/pwhl": {
+        "135279": ("173F35", "B5E3D8"),  # BOS Boston Fleet
+        "135287": ("C02B2D", "CECECE"),  # DET Detroit Clutch
+        "135289": ("64111D", "F2A900"),  # HAM Hamilton Havoc
+        "135284": ("250E62", "9E7DC5"),  # MIN Minnesota Frost
+        "135282": ("862633", "041E42"),  # MTL Montreal Victoire
+        "135283": ("00BFB3", "ED8B00"),  # NY New York Sirens
+        "135280": ("A51B2F", "FFB81C"),  # OTT Ottawa Charge
+        "135286": ("2B71B8", "FF8F1C"),  # SJ San Jose Sea Lions
+        "135288": ("2E5E5A", "7FB2D9"),  # SEA Seattle Torrent (approx.)
+        "135285": ("0067B9", "FFB81C"),  # TOR Toronto Sceptres
+        "135281": ("0F4C81", "F2A900"),  # VAN Vancouver Goldeneyes (approx.)
+        "135290": ("686F12", "FFB81C"),  # VGS Vegas Vanguards
+    },
 }
 
 # NHL penalty play detection. ESPN's play-by-play has no single "Penalty"
@@ -560,6 +583,12 @@ class ESPNClient:
                 "color": team.get("color") or "",
                 "alt_color": team.get("alternateColor") or "",
             }
+        for tid, (fb_color, fb_alt) in _FALLBACK_TEAM_COLORS.get(
+            league_path, {}
+        ).items():
+            entry = color_map.setdefault(tid, {"color": "", "alt_color": ""})
+            entry["color"] = entry.get("color") or fb_color
+            entry["alt_color"] = entry.get("alt_color") or fb_alt
         self._color_maps[league_path] = color_map
         return color_map
 
@@ -777,14 +806,22 @@ class ESPNClient:
 
     def get_nhl_scoreboard(self) -> list[dict]:
         """Return today's NHL games in simplified format."""
-        url = f"{_ESPN_BASE}/hockey/nhl/scoreboard"
+        return self._get_hockey_scoreboard("nhl")
+
+    def get_pwhl_scoreboard(self) -> list[dict]:
+        """Return today's PWHL games in simplified format."""
+        return self._get_hockey_scoreboard("pwhl")
+
+    def _get_hockey_scoreboard(self, league: str) -> list[dict]:
+        """Scoreboard for a hockey league (nhl, pwhl) — identical ESPN payloads."""
+        url = f"{_ESPN_BASE}/hockey/{league}/scoreboard"
         try:
             raw = self._get(url)
         except Exception as e:
-            logger.error(f"ESPN NHL fetch failed: {e}")
+            logger.error(f"ESPN {league.upper()} fetch failed: {e}")
             return []
 
-        color_map = self._team_color_map("hockey/nhl")
+        color_map = self._team_color_map(f"hockey/{league}")
         games = []
         for event in raw.get("events", []):
             comp = (event.get("competitions") or [{}])[0]
@@ -801,14 +838,24 @@ class ESPNClient:
         return games
 
     def get_nhl_game_details(self, event_id: str) -> dict | None:
+        """NHL game details; see _get_hockey_game_details."""
+        return self._get_hockey_game_details("nhl", event_id)
+
+    def get_pwhl_game_details(self, event_id: str) -> dict | None:
+        """PWHL game details; see _get_hockey_game_details."""
+        return self._get_hockey_game_details("pwhl", event_id)
+
+    def _get_hockey_game_details(self, league: str, event_id: str) -> dict | None:
         """Return team stats (SOG/hits/blocks), goal scorers, on-ice players,
         per-side skater stat lines (goals/assists/hits), and ordered scoring
-        and penalty lists (player name + period)."""
-        url = f"{_ESPN_BASE}/hockey/nhl/summary?event={event_id}"
+        and penalty lists (player name + period). NHL and PWHL share a shape."""
+        url = f"{_ESPN_BASE}/hockey/{league}/summary?event={event_id}"
         try:
             raw = self._get(url)
         except Exception as e:
-            logger.error(f"ESPN NHL game details fetch failed for {event_id}: {e}")
+            logger.error(
+                f"ESPN {league.upper()} game details fetch failed for {event_id}: {e}"
+            )
             return None
 
         try:
@@ -1046,7 +1093,7 @@ class ESPNClient:
             return result
 
         except Exception as e:
-            logger.error(f"Failed to parse NHL game details for {event_id}: {e}")
+            logger.error(f"Failed to parse hockey game details for {event_id}: {e}")
             return None
 
     # ── MLB ────────────────────────────────────────────────────────────────

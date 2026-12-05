@@ -6,6 +6,7 @@ import {
   getWNBAScoreboard,
   getMLBScoreboard,
   getNHLScoreboard,
+  getPWHLScoreboard,
   getNFLScoreboard,
   getNCAAFScoreboard,
   getNWSLScoreboard,
@@ -116,6 +117,13 @@ export default function Sports() {
       queryFn: getNHLScoreboard,
       Card: NHLGameCard,
       label: "NHL",
+    },
+    // PWHL reuses NHLGameCard — the hockey scoreboard payload is identical
+    pwhl: {
+      queryKey: ["pwhlScoreboard"],
+      queryFn: getPWHLScoreboard,
+      Card: NHLGameCard,
+      label: "PWHL",
     },
     nwsl: {
       queryKey: ["nwslScoreboard"],

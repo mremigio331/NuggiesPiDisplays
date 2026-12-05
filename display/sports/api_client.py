@@ -48,6 +48,14 @@ def get_nhl_game_details(event_id: str) -> dict | None:
     return _get(f"/sports/nhl/game/{event_id}")
 
 
+def get_pwhl_scoreboard() -> dict | None:
+    return _get("/sports/pwhl/scoreboard")
+
+
+def get_pwhl_game_details(event_id: str) -> dict | None:
+    return _get(f"/sports/pwhl/game/{event_id}")
+
+
 def get_football_scoreboard(sport: str = "nfl") -> dict | None:
     """Scoreboard for any football sport key (nfl, ncaaf, …)."""
     return _get(f"/sports/{sport}/scoreboard")

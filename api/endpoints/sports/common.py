@@ -32,6 +32,7 @@ def scoreboard_for_sport(sport: str) -> list[dict]:
         "wnba": _client.get_wnba_scoreboard,
         "mlb": _client.get_mlb_scoreboard,
         "nhl": _client.get_nhl_scoreboard,
+        "pwhl": _client.get_pwhl_scoreboard,
     }
     fetch = simple.get(sport)
     return fetch() if fetch else []

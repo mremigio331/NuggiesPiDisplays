@@ -3,6 +3,7 @@ from .nba import router as nba_router
 from .wnba import router as wnba_router
 from .mlb import router as mlb_router
 from .nhl import router as nhl_router
+from .pwhl import router as pwhl_router
 from .football import router as football_router
 from .soccer import router as soccer_router
 from .locks import router as locks_router
@@ -18,6 +19,7 @@ router.include_router(nba_router)
 router.include_router(wnba_router)
 router.include_router(mlb_router)
 router.include_router(nhl_router)
+router.include_router(pwhl_router)
 router.include_router(football_router)
 router.include_router(soccer_router)
 router.include_router(now_router)

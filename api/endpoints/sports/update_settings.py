@@ -15,7 +15,7 @@ router = APIRouter()
 # NCAAF, …) and soccer leagues (NWSL, …) are each their own sport and come from
 # FOOTBALL_SPORTS / SOCCER_SPORTS. This is also the set of leagues a team may be
 # favourited under — "favorites" is NOT a league, so it stays out of here.
-VALID_SPORTS = {"nba", "wnba", "mlb", "nhl", *FOOTBALL_SPORTS, *SOCCER_SPORTS}
+VALID_SPORTS = {"nba", "wnba", "mlb", "nhl", "pwhl", *FOOTBALL_SPORTS, *SOCCER_SPORTS}
 
 # The "favorites" pseudo-sport cycles games across every league that has
 # favourites; it is selectable as the active sport but is not a real league.
@@ -34,6 +34,7 @@ _CORE_LEAGUE_LABELS = {
     "nba": "NBA",
     "wnba": "WNBA",
     "nhl": "NHL",
+    "pwhl": "PWHL",
 }
 
 

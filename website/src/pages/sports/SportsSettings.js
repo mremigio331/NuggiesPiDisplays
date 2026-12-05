@@ -18,6 +18,7 @@ const SPORTS = [
   { key: "nfl", label: "NFL" },
   { key: "ncaaf", label: "NCAA Football" },
   { key: "nhl", label: "NHL" },
+  { key: "pwhl", label: "PWHL" },
   { key: "nwsl", label: "NWSL" },
   { key: "epl", label: "Premier League" },
   { key: "laliga", label: "La Liga" },

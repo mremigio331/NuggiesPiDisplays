@@ -10,6 +10,7 @@ SPORTS_CYCLE = [
     "nfl",
     "ncaaf",
     "nhl",
+    "pwhl",
     "nwsl",
     "epl",
     "laliga",

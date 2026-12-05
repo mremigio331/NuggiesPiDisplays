@@ -123,6 +123,16 @@ _SPORT_CONFIG: dict[str, dict] = {
         "render_focus": renderer.render_hockey_game,
         "render_overview": renderer.render_hockey_overview,
     },
+    # PWHL is hockey and shares NHL's payload shape, panel views and renderers.
+    "pwhl": {
+        "label": "PWHL",
+        "fetch_scoreboard": api_client.get_pwhl_scoreboard,
+        "fetch_details": api_client.get_pwhl_game_details,
+        "panel_views": _NHL_PANEL_VIEWS,
+        "live_details": True,
+        "render_focus": renderer.render_hockey_game,
+        "render_overview": renderer.render_hockey_overview,
+    },
     "nwsl": _soccer_config("NWSL", "nwsl"),
     "epl": _soccer_config("EPL", "epl"),
     "laliga": _soccer_config("La Liga", "laliga"),
