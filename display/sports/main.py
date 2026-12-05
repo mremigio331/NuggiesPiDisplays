@@ -549,6 +549,9 @@ def run() -> None:
                     details_cache[key] = cached
                 if cached[1]:
                     game = {**game, **cached[1], "sport": sport}
+            # Tell the renderer which league this game is, so the focus left
+            # panel can alternate the league name with the time/clock.
+            game = {**game, "league_label": game_cfg["label"]}
             leaders = game.get("leaders")
             has_leaders = isinstance(leaders, dict) and (
                 leaders.get("home") or leaders.get("away")

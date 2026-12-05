@@ -417,6 +417,32 @@ def _format_game_date(game_date: str) -> str:
         return ""
 
 
+_LEAGUE_PHASE_SECS = 5  # league name and time/clock each show this long
+_LEAGUE_SHORT = {"Bundesliga": "BUND"}  # labels too wide for the 28px panel
+
+
+def _league_text(game: dict) -> str:
+    """League name that fits the left panel (7 chars), or "" when unknown."""
+    label = str(game.get("league_label") or "")
+    return _LEAGUE_SHORT.get(label, label)[: LEFT_W // _CW]
+
+
+def _draw_league_phase(canvas, game: dict, baseline_y: int) -> bool:
+    """Draw the league name on a status row during its half of the cycle.
+
+    The focus left panel's status row alternates every 5s: league name, then the
+    start time, clock or "Final". Returns True when the league name was drawn,
+    so the caller skips its own status text for this frame.
+    """
+    league = _league_text(game)
+    if not league or (int(time.time()) // _LEAGUE_PHASE_SECS) % 2 != 0:
+        return False
+    _draw_text(
+        canvas, league, _center_x(league, 0, LEFT_W), baseline_y, _color(0, 150, 255)
+    )
+    return True
+
+
 def _draw_focus_status(canvas, game: dict, status: str, color) -> None:
     """Stack the game date above ``status`` in the focus left panel's status zone.
 
@@ -426,8 +452,9 @@ def _draw_focus_status(canvas, game: dict, status: str, color) -> None:
     date_str = _format_game_date(game.get("game_date", ""))[:7]
     if date_str:
         _draw_text(canvas, date_str, _center_x(date_str, 0, LEFT_W), 25, color)
-        _draw_text(canvas, status, _center_x(status, 0, LEFT_W), 31, color)
-    else:
+        if not _draw_league_phase(canvas, game, 31):
+            _draw_text(canvas, status, _center_x(status, 0, LEFT_W), 31, color)
+    elif not _draw_league_phase(canvas, game, 28):
         _draw_text(canvas, status, _center_x(status, 0, LEFT_W), 28, color)
 
 
@@ -600,9 +627,10 @@ def _render_left_panel(canvas, game: dict) -> None:
         status_col = gray
 
     if state == "in":
-        _draw_text(
-            canvas, full_status, _center_x(full_status, 0, LEFT_W), 28, status_col
-        )
+        if not _draw_league_phase(canvas, game, 28):
+            _draw_text(
+                canvas, full_status, _center_x(full_status, 0, LEFT_W), 28, status_col
+            )
     else:
         _draw_focus_status(canvas, game, full_status, status_col)
 
@@ -945,8 +973,11 @@ def _render_baseball_left_panel(canvas, game: dict) -> None:
     if state == "in":
         half = "T" if inning_half == "top" else "B"
         inning_label = f"{half}{period}" if period else "Live"
-        # Inning centred at baseline y=25
-        _draw_text(canvas, inning_label, _center_x(inning_label, 0, LEFT_W), 25, yellow)
+        # Inning centred at baseline y=25 (alternates with the league name)
+        if not _draw_league_phase(canvas, game, 25):
+            _draw_text(
+                canvas, inning_label, _center_x(inning_label, 0, LEFT_W), 25, yellow
+            )
         # Out squares — 3 × 2px wide at y=27..28, left-aligned (x=1,5,9)
         for i in range(3):
             r, g, b = _OUT_COL if i < outs else (40, 40, 40)
@@ -1227,7 +1258,10 @@ def _render_hockey_left_panel(canvas, game: dict, details: dict | None = None) -
         full_status = f"{p_label} {clock}" if clock and period < 5 else p_label
         while len(full_status) * _CW > LEFT_W and " " in full_status:
             full_status = full_status.rsplit(" ", 1)[0]
-        _draw_text(canvas, full_status, _center_x(full_status, 0, LEFT_W), 28, yellow)
+        if not _draw_league_phase(canvas, game, 28):
+            _draw_text(
+                canvas, full_status, _center_x(full_status, 0, LEFT_W), 28, yellow
+            )
 
         # Power play indicator — "PP" in yellow on the PP team's score row,
         # tucked just left of the (right-aligned) score instead of floating in
@@ -1555,7 +1589,8 @@ def _render_soccer_left_panel(canvas, game: dict) -> None:
         label = _soccer_period_label(period, clock, state)
         while len(label) * _CW > LEFT_W and " " in label:
             label = label.rsplit(" ", 1)[0]
-        _draw_text(canvas, label, _center_x(label, 0, LEFT_W), 28, yellow)
+        if not _draw_league_phase(canvas, game, 28):
+            _draw_text(canvas, label, _center_x(label, 0, LEFT_W), 28, yellow)
     elif state == "post":
         _draw_focus_status(canvas, game, "Final", gray)
     else:
@@ -1866,7 +1901,9 @@ def _render_football_left_panel(canvas, game: dict) -> None:
     gray = _color(160, 160, 160)
 
     if state == "in":
-        if _is_halftime(game):
+        if _draw_league_phase(canvas, game, 25):
+            pass  # league name on the period/clock row; situation row stays
+        elif _is_halftime(game):
             _draw_text(canvas, "HALF", _center_x("HALF", 0, LEFT_W), 25, yellow)
         elif clock:
             # Quarter left, clock right. A 2-digit-minute clock ("15:00") plus
