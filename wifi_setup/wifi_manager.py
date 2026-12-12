@@ -840,9 +840,48 @@ def start_hotspot(password: str = AP_PASSWORD, band: str = AP_BAND) -> bool:
             text=True,
             timeout=30,
         )
-        return result.returncode == 0
+        if result.returncode != 0:
+            return False
+        _disable_pmf()
+        return True
     except Exception:
         return False
+
+
+def _disable_pmf() -> None:
+    """Turn off protected management frames (PMF) on the setup AP, then re-apply it.
+
+    The Pi Zero 2 W Wi-Fi chip fails to host the AP with PMF on: phones show
+    "Unable to join" (not a wrong-password error). Turning it off fixed it by hand.
+    Best effort: the AP is already up, so a failure here must not fail start_hotspot().
+    """
+    try:
+        modified = subprocess.run(
+            [
+                "nmcli",
+                "connection",
+                "modify",
+                AP_CON_NAME,
+                "802-11-wireless-security.pmf",
+                "disable",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        if modified.returncode != 0:
+            logger.warning(
+                "Could not disable PMF on %s: %s", AP_CON_NAME, modified.stderr
+            )
+            return
+        subprocess.run(
+            ["nmcli", "connection", "up", AP_CON_NAME],
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+    except Exception:
+        logger.warning("Could not disable PMF on %s", AP_CON_NAME, exc_info=True)
 
 
 def stop_hotspot() -> None:
