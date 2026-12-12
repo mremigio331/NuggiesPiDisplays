@@ -81,44 +81,52 @@ def _parse(at: str) -> datetime | None:
     return then if then.tzinfo else then.replace(tzinfo=timezone.utc)
 
 
-def clock_text(at: str | None, now: datetime, use_24h: bool = False) -> str:
-    """Device-local time of an event: '2:35 PM' today, 'Th 2:35P' otherwise."""
+SWAP_SECONDS = 5  # how long each view (time, then time ago) stays up
+
+
+def time_lines(at: str | None, now: datetime, use_24h: bool = False) -> tuple:
+    """Device-local time and day of an event: (2:35 PM, Today) or (2:35 PM, Thu Dec 11)."""
     then = _parse(at) if at else None
     if then is None:
-        return "--"
+        return "--", ""
     local, local_now = then.astimezone(), now.astimezone()
     if use_24h:
         stamp = f"{local.hour}:{local.minute:02d}"
     else:
-        hour = local.hour % 12 or 12
-        suffix = "AM" if local.hour < 12 else "PM"
-        stamp = f"{hour}:{local.minute:02d} {suffix}"
-        if local.date() != local_now.date():
-            stamp = stamp[:-3] + suffix[0]  # '2:35 PM' -> '2:35P'
-    if local.date() != local_now.date():
-        stamp = f"{local:%a}"[:2] + f" {stamp}"
-    return stamp
+        stamp = f"{local.hour % 12 or 12}:{local.minute:02d} {"AM" if local.hour < 12 else "PM"}"
+    if local.date() == local_now.date():
+        day = "Today"
+    elif (local_now.date() - local.date()).days == 1:
+        day = "Yesterday"
+    else:
+        day = f"{local:%a %b} {local.day}"
+    return stamp, day
 
 
-def ago_text(at: str | None, now: datetime) -> str:
-    """'' if never, else '5m ago', '2h05m ago', '1d3h ago'."""
+def ago_lines(at: str | None, now: datetime) -> tuple:
+    """Time since an event: (45m, ago), (2h05m, ago), (1d3h, ago)."""
     then = _parse(at) if at else None
     if then is None:
-        return ""
+        return "--", ""
     minutes = max(0, int((now - then).total_seconds() // 60))
     if minutes < 1:
-        return "just now"
+        return "now", "just"
     if minutes < 60:
-        return f"{minutes}m ago"
+        return f"{minutes}m", "ago"
     hours, mins = divmod(minutes, 60)
     if hours < 24:
-        return f"{hours}h{mins:02d}m ago"
+        return f"{hours}h{mins:02d}m", "ago"
     days, hrs = divmod(hours, 24)
-    return f"{days}d{hrs}h ago"
+    return f"{days}d{hrs}h", "ago"
 
 
-def render(canvas, last: dict, now=None, use_24h: bool = False) -> None:
-    """Bottle and the last feed, diaper and the last change."""
+def render(
+    canvas, last: dict, now=None, use_24h: bool = False, show_ago: bool = False
+) -> None:
+    """Bottle and the last feed, diaper and the last change.
+
+    show_ago picks the view: the local time and day, or how long ago.
+    """
     now = now or datetime.now(timezone.utc)
     frame = Image.new("RGB", (MATRIX_W, MATRIX_H), (0, 0, 0))
     draw = ImageDraw.Draw(frame)
@@ -128,8 +136,8 @@ def render(canvas, last: dict, now=None, use_24h: bool = False) -> None:
         top = i * _ROW_H
         at = (last.get(key) or {}).get("at")
         _draw_icon(frame, icon, top)
-        _FONT_TIME.draw(draw, _TEXT_X, top + 1 + 7, clock_text(at, now, use_24h), WHITE)
-        ago = ago_text(at, now)
-        if ago:
-            _FONT_AGO.draw(draw, _TEXT_X, top + 10 + 5, ago, color)
+        big, small = ago_lines(at, now) if show_ago else time_lines(at, now, use_24h)
+        _FONT_TIME.draw(draw, _TEXT_X, top + 1 + 7, big, WHITE)
+        if small:
+            _FONT_AGO.draw(draw, _TEXT_X, top + 10 + 5, small, color)
     canvas.SetImage(frame)

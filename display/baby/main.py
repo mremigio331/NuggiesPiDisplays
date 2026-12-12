@@ -67,7 +67,8 @@ def run():
         with _lock:
             last = dict(_last)
             use_24h = _use_24h
-        renderer.render(canvas, last, use_24h=use_24h)
+        show_ago = int(time.monotonic() // renderer.SWAP_SECONDS) % 2 == 1
+        renderer.render(canvas, last, use_24h=use_24h, show_ago=show_ago)
         canvas = matrix.SwapOnVSync(canvas)
         time.sleep(FRAME_S)
 
