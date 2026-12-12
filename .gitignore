@@ -51,3 +51,4 @@ api/data/weather_cache.tmp
 api/data/flight_routes.json
 api/data/flight_routes.tmp
 api/data/airline_logos/
+api/dev_keys.json

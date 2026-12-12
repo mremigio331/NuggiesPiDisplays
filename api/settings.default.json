@@ -54,6 +54,26 @@
     "log_file_name": "/var/log/nuggies/mta.log",
     "log_error_file_name": "/var/log/nuggies/mta_errors.log"
   },
+  "transit": {
+    "agency": "mta",
+    "soundtransit": {
+      "api_key": "",
+      "stops": [],
+      "current_stop": "",
+      "cycle": true,
+      "cycle_time": "60"
+    },
+    "ferry": {
+      "access_code": "",
+      "view": "both",
+      "boats": [],
+      "boats_seeded": false,
+      "terminals": [],
+      "current": "",
+      "cycle": true,
+      "cycle_time": "20"
+    }
+  },
   "clock": {
     "timezones": [],
     "display_mode": "focus",

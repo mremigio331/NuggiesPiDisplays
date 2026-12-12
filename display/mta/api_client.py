@@ -67,3 +67,60 @@ def get_log_level() -> str:
         return resp.json().get("log_level", "INFO")
     except requests.RequestException:
         return "INFO"
+
+
+def get_transit_settings() -> dict | None:
+    """Transit settings (agency, Sound Transit stops and cycle). No API key."""
+    try:
+        resp = requests.get(f"{_BASE}/mta/transit/settings", timeout=5)
+        resp.raise_for_status()
+        return resp.json()
+    except requests.RequestException as e:
+        logger.debug(f"Failed to fetch transit settings: {type(e).__name__}")
+        return None
+
+
+def get_soundtransit_next() -> dict | None:
+    try:
+        resp = requests.get(f"{_BASE}/mta/transit/soundtransit/next", timeout=15)
+        resp.raise_for_status()
+        return resp.json()
+    except requests.RequestException as e:
+        logger.error(f"Failed to fetch Sound Transit arrivals: {type(e).__name__}")
+        return None
+
+
+def set_soundtransit_stop(stop_id: str) -> bool:
+    try:
+        resp = requests.put(
+            f"{_BASE}/mta/transit/soundtransit/current",
+            json={"stop_id": stop_id},
+            timeout=10,
+        )
+        resp.raise_for_status()
+        return True
+    except requests.RequestException as e:
+        logger.error(f"Failed to set Sound Transit stop: {type(e).__name__}")
+        return False
+
+
+def get_ferry_now() -> dict | None:
+    try:
+        resp = requests.get(f"{_BASE}/mta/transit/ferry/now", timeout=15)
+        resp.raise_for_status()
+        return resp.json()
+    except requests.RequestException as e:
+        logger.error(f"Failed to fetch ferry data: {type(e).__name__}")
+        return None
+
+
+def set_ferry_current(item: str) -> bool:
+    try:
+        resp = requests.put(
+            f"{_BASE}/mta/transit/ferry/current", json={"item": item}, timeout=10
+        )
+        resp.raise_for_status()
+        return True
+    except requests.RequestException as e:
+        logger.error(f"Failed to set ferry item: {type(e).__name__}")
+        return False

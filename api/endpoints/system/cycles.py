@@ -16,6 +16,7 @@ from helpers.config import (
     QUICK_CYCLE_ID,
     QUICK_CYCLE_NAME,
     cycle_all_leagues,
+    cycle_all_options,
     cycle_steps,
     normalize_cycle,
     read_cycles,
@@ -59,6 +60,7 @@ def _payload(cycles: dict) -> dict:
         "all_expands_modes": list(CYCLE_ALL_EXPANDS_MODES),
         # How many views "all" opens into, so the editor can show the time.
         "all_count": len(cycle_all_leagues()),
+        "all_counts": {m: len(cycle_all_options(m)) for m in CYCLE_ALL_EXPANDS_MODES},
         "minutes": {"min": CYCLE_MIN_MINUTES, "max": CYCLE_MAX_MINUTES},
         "max_name_length": CYCLE_MAX_NAME_LENGTH,
     }

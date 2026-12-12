@@ -313,6 +313,14 @@ def schedule_mode_options() -> dict:
     """
     options: dict[str, list[dict]] = {"flight": list(FLIGHT_VIEW_OPTIONS)}
     try:
+        from helpers.transit import agency_options
+
+        transit = agency_options()
+        if len(transit) > 1:
+            options["mta"] = transit
+    except Exception:
+        pass
+    try:
         from endpoints.sports.update_settings import sport_options
 
         options["sports"] = sport_options()
@@ -489,11 +497,11 @@ CYCLE_ALL_OPTION = "all"  # a sports view that shows every league in turn
 # Modes whose cycle view may pick several options (shown in turn) or "all".
 # Every other mode with options picks exactly one (Flights: All planes or
 # Airlines only).
-CYCLE_MULTI_OPTION_MODES = ("sports", "weather", "stocks")
+CYCLE_MULTI_OPTION_MODES = ("sports", "weather", "stocks", "mta")
 # Modes where "all" opens into one stop per option (each league in
 # turn). Elsewhere "all" is a single stop showing the mode's normal
 # rotation (every weather screen, every stock symbol).
-CYCLE_ALL_EXPANDS_MODES = ("sports",)
+CYCLE_ALL_EXPANDS_MODES = ("sports", "mta")
 # The unsaved cycle started from the Cycle tab checklist. It lives beside the
 # saved ones under this fixed id and is never listed with them.
 QUICK_CYCLE_ID = "quick"
@@ -618,16 +626,24 @@ def cycle_all_leagues() -> list[str]:
     ]
 
 
+def cycle_all_options(mode: str) -> list[str]:
+    """What an "all" pick opens into for a mode in CYCLE_ALL_EXPANDS_MODES."""
+    if mode == "sports":
+        return cycle_all_leagues()
+    return [o["key"] for o in schedule_mode_options().get(mode, [])]
+
+
 def cycle_steps(cycle: dict) -> list[tuple]:
     """The (mode, option) stops in order: one per picked option, "all" opened
-    into each league. A mode with no options is a single (mode, None) stop."""
+    into each league or transit agency. A mode with no options is a single
+    (mode, None) stop."""
     steps = []
-    leagues = cycle_all_leagues()
     for view in cycle["views"]:
         options = view.get("options") or [None]
         for option in options:
             if option == CYCLE_ALL_OPTION and view["mode"] in CYCLE_ALL_EXPANDS_MODES:
-                steps.extend((view["mode"], league) for league in leagues)
+                opened = cycle_all_options(view["mode"])
+                steps.extend((view["mode"], o) for o in opened or [None])
             else:
                 steps.append((view["mode"], option))
     return steps

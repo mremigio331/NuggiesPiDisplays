@@ -34,7 +34,7 @@ export default function NavBar() {
           text: "Pages",
           iconName: "menu",
           items: [
-            { id: "mta", text: "MTA" },
+            { id: "mta", text: "Transit" },
             { id: "sports", text: "Sports" },
             { id: "stocks", text: "Stocks" },
             { id: "weather", text: "Weather" },

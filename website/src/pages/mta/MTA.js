@@ -1,7 +1,5 @@
 import * as React from "react";
-import { useNavigate } from "react-router-dom";
 import { useApiCheck, INCREMENT_RETRIES, RESET_RETRIES } from "../../providers/APICheckProvider";
-import SwitchDisplayButton from "../../components/shared/SwitchDisplayButton";
 import { LedFetchingIndicator } from "../../components/shared/LoadingSpinner";
 import { useMTATrains } from "../../hooks/useMTATrains";
 import { TrainLogos, getRandomTrainLogos } from "../../utility/SubwayLogos";
@@ -46,7 +44,6 @@ function useMTAData() {
 }
 
 export default function MTA() {
-  const navigate = useNavigate();
   const { trains, stopName, stationKey, stationInfo, isLoading, isError, refetch, isFetching } =
     useMTAData();
   const [loadingLogos, setLoadingLogos] = React.useState(getRandomTrainLogos());
@@ -74,30 +71,12 @@ export default function MTA() {
 
   return (
     <div>
-      {/* ── Page header ─────────────────────────────────────────── */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: 4,
-        }}
-      >
-        <div className="m-section-title" style={{ margin: 0 }}>
-          MTA
-        </div>
-        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          <SwitchDisplayButton mode="mta" />
-          <button style={ICON_BTN} aria-label="Refresh" onClick={() => refetch()}>
-            {isFetching ? <LedFetchingIndicator /> : "🔄"}
-          </button>
-          <button style={ICON_BTN} aria-label="Settings" onClick={() => navigate("/mta/settings")}>
-            ⚙️
-          </button>
-        </div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <div className="m-section-sub">New York City Subway</div>
+        <button style={ICON_BTN} aria-label="Refresh" onClick={() => refetch()}>
+          {isFetching ? <LedFetchingIndicator /> : "🔄"}
+        </button>
       </div>
-
-      <div className="m-section-sub">New York City Subway</div>
 
       {/* ── Current stop ─────────────────────────────────────────── */}
       <CurrentStop stopName={stopName} trainLines={trainLines} isLoading={isLoading} />

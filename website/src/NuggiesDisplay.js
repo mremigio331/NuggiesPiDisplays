@@ -3,8 +3,8 @@ import { Routes, Route } from "react-router-dom";
 import AppLayout from "./layouts/AppLayout";
 
 import Home from "./pages/home/Home";
-import MTA from "./pages/mta/MTA";
-import MTASettings from "./pages/mta/MTASettings";
+import Transit from "./pages/mta/Transit";
+import TransitSettings from "./pages/mta/TransitSettings";
 import Stocks from "./pages/stocks/Stocks";
 import StocksSettings from "./pages/stocks/StocksSettings";
 import Clock from "./pages/clock/Clock";
@@ -31,8 +31,8 @@ export default function NuggiesDisplay() {
     <AppLayout>
       <Routes>
         <Route path="/" element={<Home />} />
-        <Route path="/mta" element={<MTA />} />
-        <Route path="/mta/settings" element={<MTASettings />} />
+        <Route path="/mta" element={<Transit />} />
+        <Route path="/mta/settings" element={<TransitSettings />} />
         <Route path="/stocks" element={<Stocks />} />
         <Route path="/stocks/settings" element={<StocksSettings />} />
         <Route path="/clock" element={<Clock />} />

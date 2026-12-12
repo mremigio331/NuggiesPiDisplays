@@ -26,7 +26,9 @@ export function cycleHelpers(data) {
     const picks = view.options || [];
     if (!picks.length) return 1;
     if (picks.includes(allOption)) {
-      return (data.all_expands_modes ?? ["sports"]).includes(view.mode) ? data.all_count : 1;
+      return (data.all_expands_modes ?? ["sports"]).includes(view.mode)
+        ? (data.all_counts?.[view.mode] ?? data.all_count)
+        : 1;
     }
     return picks.length;
   };

@@ -12,6 +12,7 @@ import logging
 import random
 import time
 import api_client
+import agency_loop
 import renderer
 import overlay as overlay_mod
 from config import scroll_step_seconds
@@ -122,9 +123,32 @@ def _cycle_station(current_station: str) -> str:
         return current_station
 
 
+def _read_agency() -> str:
+    """Saved Transit agency. Falls back to MTA if the API does not answer."""
+    for _ in range(5):
+        cfg = api_client.get_transit_settings()
+        if cfg:
+            return cfg.get("agency", "mta")
+        time.sleep(2)
+    logger.warning("Could not read transit agency; showing MTA")
+    return "mta"
+
+
 def run():
     matrix = build_matrix()
     canvas = matrix.CreateFrameCanvas()
+    _apply_log_level()
+    agency = _read_agency()
+    logger.info(f"Transit agency: {agency}")
+    if agency == "ferry":
+        agency_loop.run_ferry(matrix, canvas)
+    elif agency == "soundtransit":
+        agency_loop.run_soundtransit(matrix, canvas)
+    else:
+        _run_mta(matrix, canvas)
+
+
+def _run_mta(matrix, canvas):
     logger.info("MTA display starting")
     _apply_log_level()
 

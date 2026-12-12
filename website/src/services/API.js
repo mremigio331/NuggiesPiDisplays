@@ -108,6 +108,30 @@ export const getNextFourTrains = () => handle(api.get("/mta/trains/next_four"));
 export const getMTAConfigs = () => handle(api.get("/mta/configs"));
 export const updateMTAConfig = (key, value) => handle(api.put("/mta/configs", { key, value }));
 
+// Transit (one display mode, three agencies). Keys are write-only: the API
+// returns has_key and the last 4 characters, never the key itself.
+export const getTransitSettings = () => handle(api.get("/mta/transit/settings"));
+export const updateTransitAgency = (agency) => handle(api.put("/mta/transit/settings", { agency }));
+
+export const updateSoundTransitSettings = (body) =>
+  handle(api.put("/mta/transit/soundtransit/settings", body));
+export const testSoundTransitKey = () => handle(api.post("/mta/transit/soundtransit/test"));
+export const getSoundTransitRoutes = () => handle(api.get("/mta/transit/soundtransit/routes"));
+export const getSoundTransitRouteStops = (routeId) =>
+  handle(api.get(`/mta/transit/soundtransit/routes/${encodeURIComponent(routeId)}/stops`));
+export const setSoundTransitStops = (stops) =>
+  handle(api.put("/mta/transit/soundtransit/stops", { stops }));
+export const setSoundTransitCurrent = (stop_id) =>
+  handle(api.put("/mta/transit/soundtransit/current", { stop_id }));
+export const getSoundTransitNext = () => handle(api.get("/mta/transit/soundtransit/next"));
+
+export const updateFerrySettings = (body) => handle(api.put("/mta/transit/ferry/settings", body));
+export const testFerryKey = () => handle(api.post("/mta/transit/ferry/test"));
+export const getFerryVessels = () => handle(api.get("/mta/transit/ferry/vessels"));
+export const getFerryTerminals = () => handle(api.get("/mta/transit/ferry/terminals"));
+export const getFerrySailings = (terminalId) =>
+  handle(api.get(`/mta/transit/ferry/terminals/${encodeURIComponent(terminalId)}/sailings`));
+
 // MTA — stations
 export const getAllStations = () => handle(api.get("/mta/stations"));
 export const getCurrentStation = () => handle(api.get("/mta/stations/current"));

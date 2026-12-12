@@ -94,6 +94,12 @@ def _apply_option(mode: str, option: str | None) -> None:
             write_flight(flight)
             logger.info("Schedule: flights %s", option)
         return
+    if mode == "mta":
+        from helpers.transit import set_agency
+
+        if set_agency(option):
+            logger.info("Schedule: transit agency %s", option)
+        return
     if mode == "sports":
         settings = read_settings()
         sports = settings.setdefault("sports", {})

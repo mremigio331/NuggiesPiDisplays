@@ -5,7 +5,7 @@ import * as React from "react";
 export const NAV_ITEMS = [
   { key: "clock", label: "Clock", icon: "🕐", path: "/clock" },
   { key: "flight", label: "Flights", icon: "✈", path: "/flight" },
-  { key: "mta", label: "MTA", icon: "🚇", path: "/mta" },
+  { key: "mta", label: "Transit", icon: "🚆", path: "/mta" },
   { key: "sports", label: "Sports", icon: "🏀", path: "/sports" },
   { key: "stocks", label: "Stocks", icon: "📈", path: "/stocks" },
   { key: "text", label: "Text", icon: "💬", path: "/text" },

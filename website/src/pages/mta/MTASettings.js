@@ -2,7 +2,6 @@ import * as React from "react";
 import { useMTAConfigs } from "../../hooks/useMTAConfigs";
 import { useAllStations } from "../../hooks/useAllStations";
 import { useEnabledStations } from "../../hooks/useEnabledStations";
-import SettingsHeader from "../../components/shared/SettingsHeader";
 import LoadingSpinner from "../../components/shared/LoadingSpinner";
 import StationPicker from "../../components/mta/StationPicker";
 import DisplayOptions from "../../components/mta/DisplayOptions";
@@ -17,11 +16,6 @@ export default function MTASettings() {
 
   return (
     <div>
-      <SettingsHeader title="MTA Settings" backTo="/mta" />
-      <div className="m-section-sub" style={{ marginBottom: 16 }}>
-        Configure station and display options
-      </div>
-
       {isLoading ? (
         <LoadingSpinner />
       ) : (
