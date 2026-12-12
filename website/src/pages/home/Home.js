@@ -19,6 +19,7 @@ export default function Home() {
     <div>
       <div className="m-section-title">Home</div>
       <div className="m-section-sub">Tap ☆ to add a page to the bottom bar</div>
+      <div className="m-section-sub">Saved in this browser, not shared with other devices</div>
 
       <div
         style={{

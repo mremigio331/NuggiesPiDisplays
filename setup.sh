@@ -10,7 +10,9 @@ if [[ $EUID -ne 0 ]]; then
 fi
 
 USER="${SUDO_USER:-$(whoami)}"
-RGBMATRIX_REPO="/tmp/rpi-rgb-led-matrix"
+# On disk, not /tmp: /tmp is a small RAM disk on newer Pi OS (~200 MB on a
+# 512 MB Pi) and the clone + pip build of rgbmatrix overflowed it.
+RGBMATRIX_REPO="/var/tmp/rpi-rgb-led-matrix"
 
 MODE=""
 SUBCOMMAND=""
@@ -181,12 +183,24 @@ install_python_packages() {
 # ---------------------------------------------------------------------------
 setup_rgbmatrix() {
     echo "--- Setting up rgbmatrix..."
+    # Free the old RAM-disk copy left by earlier versions of this script.
+    rm -rf /tmp/rpi-rgb-led-matrix
+    # Re-clone if a past run left a partial checkout behind.
+    if [ -d "$RGBMATRIX_REPO" ] && ! git -C "$RGBMATRIX_REPO" rev-parse HEAD >/dev/null 2>&1; then
+        echo "rgbmatrix checkout is incomplete, re-cloning."
+        rm -rf "$RGBMATRIX_REPO"
+    fi
     if [ ! -d "$RGBMATRIX_REPO" ]; then
-        git clone https://github.com/hzeller/rpi-rgb-led-matrix.git "$RGBMATRIX_REPO"
+        git clone --depth 1 https://github.com/hzeller/rpi-rgb-led-matrix.git "$RGBMATRIX_REPO"
     else
         echo "rgbmatrix repo already cloned."
     fi
-    sudo pip install "$RGBMATRIX_REPO" --break-system-packages --ignore-installed
+    # Build on disk too: pip unpacks cmake/ninja (~60 MB) into TMPDIR.
+    local build_tmp="/var/tmp/nuggies-pip-build"
+    mkdir -p "$build_tmp"
+    # Script already runs as root (re-exec above), so no sudo: sudo can drop TMPDIR.
+    TMPDIR="$build_tmp" pip install "$RGBMATRIX_REPO" --break-system-packages --ignore-installed --no-cache-dir
+    rm -rf "$build_tmp"
     echo "rgbmatrix installed."
 }
 
@@ -445,7 +459,7 @@ options.hardware_mapping = "adafruit-hat"
 matrix = RGBMatrix(options=options)
 canvas = matrix.CreateFrameCanvas()
 
-font_path = Path(__file__).parent / "display/fonts/5x8.bdf" if False else Path("/tmp/rpi-rgb-led-matrix/fonts/5x8.bdf")
+font_path = Path(__file__).parent / "display/fonts/5x8.bdf" if False else Path("/var/tmp/rpi-rgb-led-matrix/fonts/5x8.bdf")
 font = graphics.Font()
 if font_path.exists():
     font.LoadFont(str(font_path))

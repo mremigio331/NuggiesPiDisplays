@@ -1,7 +1,7 @@
 """Device health: live stats plus a heat log sampled every 10 minutes.
 
-``snapshot()`` reads the Pi's current numbers (CPU temp, CPU use, memory, disk,
-uptime, throttle flags) straight from /proc, /sys and vcgencmd. Every read is
+``snapshot()`` reads the Pi's current numbers (board model, CPU temp, CPU use,
+memory, disk, uptime, throttle flags) straight from /proc, /sys and vcgencmd. Every read is
 best-effort: a missing source gives None instead of raising, so the endpoint
 still answers on a box without vcgencmd or a thermal zone.
 
@@ -118,6 +118,30 @@ def read_disk() -> dict | None:
     }
 
 
+_MODEL_CACHE: list[str | None] = []
+
+
+def read_model() -> str | None:
+    """Board name, e.g. "Raspberry Pi Zero 2 W Rev 1.0". It never changes, so read once."""
+    if not _MODEL_CACHE:
+        model = None
+        for path in ("/proc/device-tree/model", "/sys/firmware/devicetree/base/model"):
+            try:
+                model = (
+                    Path(path)
+                    .read_bytes()
+                    .rstrip(b"\0")
+                    .decode(errors="replace")
+                    .strip()
+                )
+                if model:
+                    break
+            except OSError:
+                continue
+        _MODEL_CACHE.append(model or None)
+    return _MODEL_CACHE[0]
+
+
 def read_uptime_seconds() -> int | None:
     try:
         return int(float(Path("/proc/uptime").read_text().split()[0]))
@@ -139,6 +163,7 @@ async def snapshot() -> dict:
     after = _cpu_times()
     return {
         "time": int(time.time()),
+        "model": read_model(),
         "temp_c": read_temp_c(),
         "cpu_percent": cpu_percent(before, after),
         "cpu_count": os.cpu_count(),
