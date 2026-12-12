@@ -178,5 +178,12 @@
   "cycle": {
     "active_id": null,
     "saved": []
+  },
+  "device_info": {
+    "stats": [
+      "temp",
+      "cpu"
+    ],
+    "temp_unit": "fahrenheit"
   }
 }

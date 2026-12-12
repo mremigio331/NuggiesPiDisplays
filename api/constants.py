@@ -7,6 +7,7 @@ DISPLAY_MODES = [
     "text",
     "weather",
     "baby",
+    "device",
 ]
 
 # Sport cycle order for the both-button short-hold (sports mode). Matches the

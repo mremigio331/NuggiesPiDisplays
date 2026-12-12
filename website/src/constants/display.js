@@ -7,6 +7,7 @@ export const DISPLAY_MODES = [
   { key: "text", label: "Text" },
   { key: "weather", label: "Weather" },
   { key: "baby", label: "Baby" },
+  { key: "device", label: "Device Info" },
 ];
 
 export const LOG_LEVELS = ["DEBUG", "INFO", "WARNING", "ERROR"];

@@ -30,6 +30,7 @@ from endpoints.clock import router as clock_router
 from endpoints.flight import router as flight_router
 from endpoints.text import router as text_router
 from endpoints.baby import router as baby_router
+from endpoints.device_info import router as device_info_router
 from endpoints.timers import router as timers_router
 from endpoints.sports import router as sports_router
 from endpoints.weather import router as weather_router
@@ -118,6 +119,7 @@ app.include_router(clock_router, prefix="/api")
 app.include_router(flight_router, prefix="/api")
 app.include_router(text_router, prefix="/api")
 app.include_router(baby_router, prefix="/api")
+app.include_router(device_info_router, prefix="/api")
 app.include_router(timers_router, prefix="/api")
 app.include_router(sports_router, prefix="/api")
 app.include_router(weather_router, prefix="/api")

@@ -11,6 +11,7 @@ export const NAV_ITEMS = [
   { key: "text", label: "Text", icon: "💬", path: "/text" },
   { key: "weather", label: "Weather", icon: "🌤", path: "/weather" },
   { key: "baby", label: "Baby", icon: "👶", path: "/baby" },
+  { key: "device", label: "Device Info", icon: "ℹ️", path: "/device" },
   { key: "cycle", label: "Cycle", icon: "🔁", path: "/cycle" },
 ];
 

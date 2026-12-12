@@ -22,6 +22,7 @@ _DISPLAY_SCRIPTS = {
     "text": _PROJECT_ROOT / "display" / "text" / "main.py",
     "weather": _PROJECT_ROOT / "display" / "weather" / "main.py",
     "baby": _PROJECT_ROOT / "display" / "baby" / "main.py",
+    "device": _PROJECT_ROOT / "display" / "device" / "main.py",
 }
 
 _DISPLAY_LOG = LOG_DIR / "display.log"

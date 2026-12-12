@@ -235,3 +235,7 @@ export const geocodeLocation = (q) => handle(api.get("/weather/geocode", { param
 export const getBabyLog = (limit = 50) => handle(api.get("/baby/log", { params: { limit } }));
 export const addBabyLog = (body) => handle(api.post("/baby/log", body));
 export const deleteBabyLog = (id) => handle(api.delete(`/baby/log/${id}`));
+
+// Device Info: { hostname, mdns_name, ip, stats, settings:{stats,temp_unit} }.
+export const getDeviceInfo = () => handle(api.get("/device-info"));
+export const updateDeviceInfoSettings = (body) => handle(api.put("/device-info/settings", body));
