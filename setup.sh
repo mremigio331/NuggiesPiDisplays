@@ -198,10 +198,62 @@ setup_rgbmatrix() {
     # Build on disk too: pip unpacks cmake/ninja (~60 MB) into TMPDIR.
     local build_tmp="/var/tmp/nuggies-pip-build"
     mkdir -p "$build_tmp"
+    # Small Pis (Zero 2 W, 512 MB) run out of memory building in parallel: the
+    # kernel kills the compiler (exit 137). Build one job at a time and add a
+    # temporary swap file for the build when RAM is under 1 GB.
+    local mem_kb jobs swap_file=""
+    mem_kb=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo 2>/dev/null || echo 0)
+    jobs=$(nproc 2>/dev/null || echo 1)
+    if [ "${mem_kb:-0}" -lt 1048576 ]; then
+        jobs=1
+        swap_file=$(add_build_swap)
+    fi
+    echo "Building rgbmatrix with $jobs parallel job(s)."
     # Script already runs as root (re-exec above), so no sudo: sudo can drop TMPDIR.
-    TMPDIR="$build_tmp" pip install "$RGBMATRIX_REPO" --break-system-packages --ignore-installed --no-cache-dir
+    local rc=0
+    TMPDIR="$build_tmp" CMAKE_BUILD_PARALLEL_LEVEL="$jobs" MAKEFLAGS="-j$jobs" \
+        pip install "$RGBMATRIX_REPO" --break-system-packages --ignore-installed --no-cache-dir || rc=$?
+    remove_build_swap "$swap_file"
     rm -rf "$build_tmp"
+    if [ "$rc" -ne 0 ]; then
+        echo "!!! rgbmatrix build failed (exit $rc)." >&2
+        return "$rc"
+    fi
     echo "rgbmatrix installed."
+}
+
+# Add a 1 GB swap file for the build if the Pi has less than 1 GB of swap and
+# enough free disk. Prints the file path, or nothing if none was added.
+add_build_swap() {
+    local file="/var/tmp/nuggies-build.swap"
+    local swap_kb free_kb
+    swap_kb=$(awk '/^SwapTotal:/ {print $2}' /proc/meminfo 2>/dev/null || echo 0)
+    [ "${swap_kb:-0}" -ge 1048576 ] && return 0
+    free_kb=$(df -Pk /var/tmp 2>/dev/null | awk 'NR==2 {print $4}')
+    if [ "${free_kb:-0}" -lt 3145728 ]; then
+        echo "Not enough free disk for a build swap file, building without it." >&2
+        return 0
+    fi
+    swapoff "$file" 2>/dev/null || true
+    rm -f "$file"
+    if fallocate -l 1G "$file" 2>/dev/null || dd if=/dev/zero of="$file" bs=1M count=1024 status=none; then
+        chmod 600 "$file"
+        if mkswap "$file" >/dev/null 2>&1 && swapon "$file" 2>/dev/null; then
+            echo "Added a temporary 1 GB build swap file." >&2
+            echo "$file"
+            return 0
+        fi
+    fi
+    rm -f "$file"
+    echo "Could not add a build swap file, building without it." >&2
+}
+
+remove_build_swap() {
+    local file="$1"
+    [ -n "$file" ] || return 0
+    swapoff "$file" 2>/dev/null || true
+    rm -f "$file"
+    echo "Removed the temporary build swap file."
 }
 
 # ---------------------------------------------------------------------------
