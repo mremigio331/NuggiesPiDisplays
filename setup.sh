@@ -699,9 +699,9 @@ disable_onboard_audio() {
 #
 # - Removes dtoverlay=gpio-shutdown if an earlier setup.sh added it: that
 #   overlay claims GPIO 3 and makes every press a shutdown.
-# - gpio= lines make the firmware light the LED solid white at power-on,
+# - gpio= lines make the firmware light the LED solid green at power-on,
 #   before Linux runs.
-# - nuggies-led-boot.service pulses it white from early boot until the API is
+# - nuggies-led-boot.service pulses it green (blue during an update) from early boot until the API is
 #   up and takes over.
 # ---------------------------------------------------------------------------
 setup_power_button() {
@@ -720,8 +720,13 @@ setup_power_button() {
         sudo sed -i '/^dtoverlay=gpio-shutdown/d' "$CONFIG"
         echo "Removed dtoverlay=gpio-shutdown (a press now toggles the display). Takes effect after reboot."
     fi
+    # Older versions lit all three colors (white), which reads as red here.
+    if grep -qx "gpio=9-11=op,dl" "$CONFIG"; then
+        sudo sed -i "/^gpio=9-11=op,dl$/d" "$CONFIG"
+        echo "Removed gpio=9-11=op,dl (boot LED was white). Takes effect after reboot."
+    fi
     local line
-    for line in "gpio=24=op,dh" "gpio=9-11=op,dl"; do
+    for line in "gpio=24=op,dh" "gpio=9=op,dl" "gpio=10-11=op,dh"; do
         if ! grep -qx "$line" "$CONFIG"; then
             echo "$line" | sudo tee -a "$CONFIG" > /dev/null
             echo "Added $line (boot-time LED). Takes effect after reboot."

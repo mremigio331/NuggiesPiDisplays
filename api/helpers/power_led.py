@@ -56,7 +56,8 @@ def _needs_pwm(name: str) -> bool:
 #   red            display off (power button tap / schedule), or the Pi is
 #                  rebooting or the API service is stopping
 #   red, pulsing   shutting down (power button held)
-#   white, pulsing booting — scripts/boot_led.py, until the API takes over
+#   green, pulsing booting — scripts/boot_led.py, until the API takes over
+#                  (blue, pulsing, if the boot is part of an update)
 #   green, pulsing WiFi setup / captive-portal mode
 #   dark           Pi fully halted — nothing drives the LED
 

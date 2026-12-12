@@ -1,7 +1,11 @@
-"""Power button LED: pulse white while the Pi boots, until the API takes over.
+"""Power button LED: pulse green while the Pi boots, until the API takes over.
+
+Pulses blue instead when the boot is part of an update (the update lock is
+still on disk). White is not used: on this LED red overpowers the other
+colors, so white read as a red flash, which looks like an error.
 
 Run early in boot by nuggies-led-boot.service (installed by setup.sh). Before
-this starts, the firmware already shows solid white from the `gpio=` lines
+this starts, the firmware already shows solid green from the `gpio=` lines
 setup.sh puts in config.txt. This breathes the LED until the API answers on
 localhost, then exits and leaves the LED to api/helpers/power_led.py, which
 re-asserts its color on every status poll.
@@ -36,6 +40,8 @@ PULSE_STEP_SECONDS = 0.03
 PWM_HZ = 200
 
 CATHODES = (POWER_LED_RED_PIN, POWER_LED_GREEN_PIN, POWER_LED_BLUE_PIN)
+# Written by the API and setup.sh while an update runs (helpers/system.py).
+UPDATE_LOCK = Path("/var/log/nuggies/update.lock")
 
 
 def api_up() -> bool:
@@ -53,8 +59,13 @@ def main() -> None:
     for pin in CATHODES:
         GPIO.setup(pin, GPIO.OUT, initial=GPIO.LOW)
 
-    # Common anode: a cathode HIGH is OFF, so duty 100 = dark, 0 = full white.
-    pwms = [GPIO.PWM(pin, PWM_HZ) for pin in CATHODES]
+    # Common anode: a cathode HIGH is OFF. Only one color breathes; the others
+    # stay dark. Duty 100 = dark, 0 = full.
+    pulse_pin = POWER_LED_BLUE_PIN if UPDATE_LOCK.exists() else POWER_LED_GREEN_PIN
+    for pin in CATHODES:
+        if pin != pulse_pin:
+            GPIO.output(pin, GPIO.HIGH)
+    pwms = [GPIO.PWM(pulse_pin, PWM_HZ)]
     for pwm in pwms:
         pwm.start(0)
 
@@ -79,11 +90,11 @@ def main() -> None:
     finally:
         for pwm in pwms:
             pwm.stop()
-        # Solid white hands over to the API (which repaints within a poll), or
-        # red if the API never came up.
-        GPIO.output(POWER_LED_RED_PIN, GPIO.LOW)
+        # Solid green hands over to the API (which repaints within a poll), or
+        # solid red if the API never came up (a real error).
+        GPIO.output(POWER_LED_RED_PIN, GPIO.LOW if timed_out else GPIO.HIGH)
         GPIO.output(POWER_LED_GREEN_PIN, GPIO.HIGH if timed_out else GPIO.LOW)
-        GPIO.output(POWER_LED_BLUE_PIN, GPIO.HIGH if timed_out else GPIO.LOW)
+        GPIO.output(POWER_LED_BLUE_PIN, GPIO.HIGH)
 
 
 if __name__ == "__main__":

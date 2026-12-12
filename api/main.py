@@ -18,7 +18,7 @@ from helpers.schedule import run_scheduler
 from helpers.cycle import run_cycler
 from helpers.timers import run_timer_watcher
 from helpers.health import run_health_logger
-from helpers.system import clear_update_lock
+from helpers.system import clear_update_lock, read_update_lock
 from middleware.service_log import ServiceLogMiddleware
 from endpoints.docs import router as docs_router
 from endpoints.home import router as home_router
@@ -86,8 +86,9 @@ async def lifespan(app: FastAPI):
     asyncio.create_task(run_power_led())
     yield
     # Service stopping (systemctl stop/restart, or the reboot/shutdown that stops
-    # every service) — show red. Latched so the status loop can't repaint it.
-    power_led.latch("red")
+    # every service). Blue if an update is running (setup.sh restarts or reboots
+    # mid-update), else red. Latched so the status loop can't repaint it.
+    power_led.latch("blue" if read_update_lock() is not None else "red")
 
 
 # Disable FastAPI's internal docs routes — they're registered as low-priority Route objects
