@@ -91,7 +91,8 @@ Pin numbers come from `api/constants.py` (`POWER_BUTTON_PIN = 3`,
 | Press | Pi state | Result |
 | ----- | -------- | ------ |
 | Tap | Running | Display on/off (the Pi and website stay up) |
-| Hold 5s | Running | Clean Pi shutdown |
+| Hold 5s, then let go | Running | Clean Pi shutdown (LED pulses red from 5s) |
+| Hold 10s | Running | Restart (LED pulses blue at 10s) |
 | Tap | Off (halted) | Pi boots |
 
 The API reads GPIO 3 (`api/helpers/buttons.py`). Waking a halted Pi is built

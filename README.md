@@ -80,18 +80,18 @@ See [display/BUTTON_WIRING.md](display/BUTTON_WIRING.md) for the full header map
 
 ### Physical Controls
 
-**Single button (tap):**
-- **Button 1** — cycle to the previous display mode.
-- **Button 2** — cycle to the next display mode.
+**Single button:**
+- **Button 1 tap** — previous display mode. **Button 1 held 2s** — previous item in the mode.
+- **Button 2 tap** — next display mode. **Button 2 held 2s** — next item in the mode.
 
-**Button 1 held ~10s** — reboot the Pi.
+Items today are the sports leagues in Sports mode (Favorites → MLB → NBA → WNBA →
+NFL → NCAAF → NHL → PWHL → …). Other modes have no items yet, so a hold does nothing.
 
-**Both buttons held together** — a timed action with on-screen feedback:
+**Both buttons held together** — factory reset, with on-screen feedback:
 
 | Hold duration | Action |
 |---|---|
-| Released < 3s | Nothing (treated as an accidental tap) |
-| Released 3–10s | **Sports mode only:** cycle to the next sport (Favorites → MLB → NBA → WNBA → NFL → NCAAF → NHL → NWSL → Premier League → La Liga → Bundesliga) |
+| Released < 10s | Nothing |
 | Held ≥ 5s | Display shows a **"FACTORY RESET — Hold Ns"** countdown |
 | Held ≥ 10s | Display shows **"FACTORY RESET"** and performs a full factory reset (settings wiped, WiFi forgotten, reboot into setup) |
 
@@ -100,7 +100,8 @@ doesn't change underneath you mid-hold.
 
 **Power button:**
 - **Tap** — turn the display on/off. The Pi and website stay up.
-- **Hold 5s** — clean shutdown of the Pi.
+- **Hold 5s, then let go** — clean shutdown of the Pi. The LED pulses red from 5s.
+- **Hold 10s** — restart the Pi. The LED pulses blue at 10s.
 - **Tap while the Pi is off** — boots it (GPIO 3 to GND, built into the Pi).
 
 The power button's LED ring shows status:

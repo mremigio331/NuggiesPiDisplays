@@ -73,28 +73,30 @@ The device has two buttons on the side:
 
 | Action | Result |
 |--------|--------|
-| Press **Button 1** (left) | Cycle to the previous display mode |
-| Press **Button 2** (right) | Cycle to the next display mode |
+| Press **Button 1** (left) | Go to the previous display mode |
+| Press **Button 2** (right) | Go to the next display mode |
+| Hold **Button 1** for 2 seconds | Previous item in the mode (in Sports: the previous league) |
+| Hold **Button 2** for 2 seconds | Next item in the mode (in Sports: the next league) |
 | Press **Button 1** or **Button 2** while a timer alert shows | Dismiss that timer (see [Timers](#timers)) |
-| Hold **Button 1** for 10 seconds | Restart the Pi |
-| Hold **both buttons** (see below) | Cycle sport / factory reset, with on-screen feedback |
+| Tap the **power button** | Turn the display on or off |
+| Hold the **power button** 5 seconds, then let go | Shut down (the light pulses red from 5 seconds) |
+| Hold the **power button** 10 seconds | Restart (the light pulses blue at 10 seconds) |
+| Hold **both buttons** (see below) | Factory reset, with on-screen feedback |
 
-**Holding both buttons together** does different things depending on how long
-you hold, and the display tells you what's happening:
+Only Sports mode has items today. In other modes a 2-second hold does nothing.
+
+**Holding both buttons together** starts a factory reset, and the display tells
+you what is happening:
 
 | How long you hold | What happens |
 |-------------------|--------------|
-| Let go before ~3 seconds | Nothing — treated as an accidental press |
-| Let go between ~3 and 10 seconds | **In Sports mode:** switches to the next sport (Favorites → MLB → NBA → WNBA → NFL → NCAAF → NHL → NWSL → Premier League → La Liga → Bundesliga). In other modes, nothing happens. |
+| Let go before 10 seconds | Nothing |
 | Keep holding past ~5 seconds | The screen shows **"FACTORY RESET — Hold Ns"** counting down |
 | Keep holding to 10 seconds | The screen shows **"FACTORY RESET"** and the device performs a full factory reset + WiFi wipe (see below) |
 
-So a quick both-button hold in Sports mode is a handy way to flip between
-leagues without opening the website — and if you keep holding, it becomes the
-factory reset, with a visible countdown so you can let go in time if you didn't
-mean to.
+The countdown gives you time to let go if you did not mean to.
 
-> **Note:** The buttons are inactive while the device is in WiFi setup mode (showing the setup screen on the matrix).
+> **Note:** Button 1 and Button 2 are inactive while the device is in WiFi setup mode (showing the setup screen on the matrix). The power button still shuts down and restarts.
 
 ---
 

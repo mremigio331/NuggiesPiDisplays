@@ -25,17 +25,21 @@ from helpers.wifi_state import WIFI_FLAG
 
 logger = logging.getLogger(__name__)
 
-RESTART_HOLD_SECONDS = 10
 FACTORY_RESET_HOLD_SECONDS = 10
 # Both-button hold bands:
-#   < CYCLE_MIN            -> ignored (accidental tap)
-#   CYCLE_MIN .. RESET     -> on release, cycle the inner item (sports: sport)
+#   < PROMPT               -> nothing (let go and nothing happens)
 #   PROMPT .. RESET        -> show "Hold Ns for Factory Reset" countdown overlay
 #   >= RESET               -> factory reset
-BOTH_CYCLE_MIN_SECONDS = 3
 BOTH_PROMPT_SECONDS = 5
-# Power button: tap toggles the display; hold this long to shut the Pi down.
-POWER_HOLD_SECONDS = 5
+# Button 1 / Button 2: a tap goes to the previous / next page; holding this
+# long goes to the previous / next item inside the page (sports: the league).
+ITEM_HOLD_SECONDS = 2
+# Power button bands:
+#   tap (< SHUTDOWN)              -> display on/off
+#   let go SHUTDOWN .. RESTART    -> shut down (LED pulses red from SHUTDOWN)
+#   held to RESTART               -> restart (LED pulses blue)
+POWER_SHUTDOWN_HOLD_SECONDS = 5
+POWER_RESTART_HOLD_SECONDS = 10
 # Shorter than this is contact noise, not a press.
 POWER_MIN_PRESS_SECONDS = 0.05
 
@@ -46,15 +50,15 @@ class ButtonManager:
         # Both-buttons hold (factory reset)
         self._hold_start: float | None = None
         self._hold_lock = threading.Lock()
-        # Button 1 solo hold (restart)
-        self._btn1_monitoring = False
-        self._btn1_lock = threading.Lock()
+        # Button 1 / Button 2 solo press monitors (tap = page, hold = item)
+        self._solo_monitoring: dict[int, bool] = {}
+        self._solo_lock = threading.Lock()
         # Power button press monitor — one at a time
         self._power_monitoring = False
         self._power_lock = threading.Lock()
 
     def _init_power_button(self):
-        """Power button: tap toggles the display, hold POWER_HOLD_SECONDS = shutdown.
+        """Power button: tap toggles the display, a hold shuts down or restarts.
 
         Set up on its own so a failure here (e.g. a leftover
         `dtoverlay=gpio-shutdown` still claiming GPIO 3 until the next reboot)
@@ -101,30 +105,49 @@ class ButtonManager:
             self._power_monitoring = True
         threading.Thread(target=self._monitor_power_press, daemon=True).start()
 
-    # --- Power button press monitor (tap = display toggle, hold = shutdown) ---
+    # --- Power button press monitor (tap = display, hold = shutdown/restart) ---
 
     def _monitor_power_press(self):
+        """Tap toggles the display. From POWER_SHUTDOWN_HOLD_SECONDS the LED
+        pulses red and letting go shuts down; holding on to
+        POWER_RESTART_HOLD_SECONDS restarts instead (LED pulses blue). Shutdown
+        waits for the release so a restart hold can pass through it.
+
+        Shutdown and restart work in WiFi setup mode too: a power button must
+        always be able to turn the device off.
+        """
         GPIO = self._gpio
         press_time = time.monotonic()
+        warned = False  # LED switched to the shutdown warning
         try:
             while True:
                 time.sleep(0.05)
                 elapsed = time.monotonic() - press_time
 
                 if GPIO.input(POWER_BUTTON_PIN) != GPIO.LOW:
-                    if elapsed >= POWER_MIN_PRESS_SECONDS:
+                    if elapsed >= POWER_SHUTDOWN_HOLD_SECONDS:
+                        self._shutdown()
+                    elif elapsed >= POWER_MIN_PRESS_SECONDS:
                         self._toggle_display()
                     return
 
-                if elapsed >= POWER_HOLD_SECONDS:
-                    # Allowed in WiFi setup mode too — a power button must
-                    # always be able to turn the device off.
-                    self._shutdown()
+                if not warned and elapsed >= POWER_SHUTDOWN_HOLD_SECONDS:
+                    warned = True
+                    logger.info(
+                        "Power button held — let go to shut down, "
+                        f"keep holding to {POWER_RESTART_HOLD_SECONDS}s to restart"
+                    )
+                    power_led.latch("red", pulse=True)
+
+                if elapsed >= POWER_RESTART_HOLD_SECONDS:
+                    power_led.latch("blue", pulse=True)
+                    self._restart()
                     while GPIO.input(POWER_BUTTON_PIN) == GPIO.LOW:
                         time.sleep(0.05)
                     return
         except Exception:
             logger.exception("Power button monitor crashed")
+            power_led.unlatch()
         finally:
             with self._power_lock:
                 self._power_monitoring = False
@@ -147,48 +170,46 @@ class ButtonManager:
             logger.error(f"Power button toggle failed: {e}")
 
     def _on_btn1(self, channel):
-        if self._gpio.input(BUTTON_2_PIN) == self._gpio.LOW:
-            self._start_both_hold()
-            return
-        with self._btn1_lock:
-            if self._btn1_monitoring:
-                return
-            self._btn1_monitoring = True
-        threading.Thread(target=self._monitor_btn1_hold, daemon=True).start()
+        self._on_solo(BUTTON_1_PIN, BUTTON_2_PIN, -1)
 
     def _on_btn2(self, channel):
-        if self._gpio.input(BUTTON_1_PIN) == self._gpio.LOW:
+        self._on_solo(BUTTON_2_PIN, BUTTON_1_PIN, +1)
+
+    def _on_solo(self, pin: int, other: int, step: int) -> None:
+        if self._gpio.input(other) == self._gpio.LOW:
             self._start_both_hold()
             return
-        # A both-buttons hold is already counting down — a re-fired btn2 edge from
-        # contact chatter must not be treated as a solo cycle (which would switch
-        # the display mid-hold and confuse the user).
+        # A both-buttons hold is already counting down — a re-fired edge from
+        # contact chatter must not start a solo press (which would switch the
+        # display mid-hold and confuse the user).
         with self._hold_lock:
             if self._hold_start is not None:
                 return
-        if self._dismiss_timer():
-            return
-        if WIFI_FLAG.exists():
-            logger.info("Button 2 pressed (cycle right)")
-            current = read_settings().get("active_display", DISPLAY_MODES[0])
-            idx = DISPLAY_MODES.index(current) if current in DISPLAY_MODES else 0
-            self._switch(DISPLAY_MODES[(idx + 1) % len(DISPLAY_MODES)])
-        else:
-            logger.info("Button 2 pressed — ignored (WiFi setup mode)")
+        with self._solo_lock:
+            if self._solo_monitoring.get(pin):
+                return
+            self._solo_monitoring[pin] = True
+        threading.Thread(
+            target=self._monitor_solo_press, args=(pin, other, step), daemon=True
+        ).start()
 
-    # --- Button 1 solo hold monitor (restart or cycle left) ---
+    # --- Button 1 / Button 2 solo press monitor (tap = page, hold = item) ---
 
-    def _monitor_btn1_hold(self):
+    def _monitor_solo_press(self, pin: int, other: int, step: int) -> None:
+        """Tap: previous (-1) or next (+1) page, or dismiss a done timer.
+        Held to ITEM_HOLD_SECONDS: previous / next item inside the page, fired
+        once while still held so the change shows under your finger.
+        """
         GPIO = self._gpio
+        name = "Button 1" if step < 0 else "Button 2"
         press_time = time.monotonic()
-        logged_countdown = False
         try:
             while True:
                 time.sleep(0.05)
 
-                # Button 2 also pressed, or a both-buttons hold is already armed —
-                # hand off to the factory-reset monitor and skip the solo cycle.
-                if GPIO.input(BUTTON_2_PIN) == GPIO.LOW:
+                # Other button also pressed, or a both-buttons hold is armed —
+                # hand off to the factory-reset monitor.
+                if GPIO.input(other) == GPIO.LOW:
                     return
                 with self._hold_lock:
                     if self._hold_start is not None:
@@ -196,36 +217,43 @@ class ButtonManager:
 
                 elapsed = time.monotonic() - press_time
 
-                # Button released before threshold — cycle left.
-                if GPIO.input(BUTTON_1_PIN) != GPIO.LOW:
-                    if elapsed < RESTART_HOLD_SECONDS and not self._dismiss_timer():
-                        if WIFI_FLAG.exists():
-                            logger.info("Button 1 pressed (cycle left)")
-                            current = read_settings().get(
-                                "active_display", DISPLAY_MODES[0]
-                            )
-                            idx = (
-                                DISPLAY_MODES.index(current)
-                                if current in DISPLAY_MODES
-                                else 0
-                            )
-                            self._switch(DISPLAY_MODES[(idx - 1) % len(DISPLAY_MODES)])
-                        else:
-                            logger.info("Button 1 pressed — ignored (WiFi setup mode)")
+                if GPIO.input(pin) != GPIO.LOW:
+                    if self._dismiss_timer():
+                        return
+                    if not WIFI_FLAG.exists():
+                        logger.info(f"{name} pressed — ignored (WiFi setup mode)")
+                        return
+                    logger.info(
+                        f"{name} pressed (page {'left' if step < 0 else 'right'})"
+                    )
+                    current = read_settings().get("active_display", DISPLAY_MODES[0])
+                    idx = (
+                        DISPLAY_MODES.index(current) if current in DISPLAY_MODES else 0
+                    )
+                    self._switch(DISPLAY_MODES[(idx + step) % len(DISPLAY_MODES)])
                     return
 
-                if not logged_countdown and elapsed >= 1:
-                    logger.info("Button 1 held — starting restart countdown")
-                    logged_countdown = True
-
-                if elapsed >= RESTART_HOLD_SECONDS:
-                    self._restart()
-                    while GPIO.input(BUTTON_1_PIN) == GPIO.LOW:
+                if elapsed >= ITEM_HOLD_SECONDS:
+                    if WIFI_FLAG.exists():
+                        self._cycle_item(step, name)
+                    else:
+                        logger.info(f"{name} held — ignored (WiFi setup mode)")
+                    while GPIO.input(pin) == GPIO.LOW:
                         time.sleep(0.05)
                     return
+        except Exception:
+            logger.exception(f"{name} monitor crashed")
         finally:
-            with self._btn1_lock:
-                self._btn1_monitoring = False
+            with self._solo_lock:
+                self._solo_monitoring[pin] = False
+
+    def _cycle_item(self, step: int, name: str) -> None:
+        """Previous / next item inside the current page. Sports only for now."""
+        active = read_settings().get("active_display", DISPLAY_MODES[0])
+        if active == "sports":
+            self._cycle_sport(step)
+        else:
+            logger.info(f"{name} held in {active!r} — no items to cycle in this page")
 
     # --- Both-buttons hold monitor (factory reset) ---
 
@@ -242,15 +270,12 @@ class ButtonManager:
 
         Actions happen WHILE held (not on release) so the user gets immediate
         feedback that a threshold was crossed:
-          at BOTH_CYCLE_MIN_SECONDS  cycle the inner item once (sports mode:
-                                     next sport). Fires at the 3s mark so the
-                                     display changes under your fingers — no need
-                                     to let go. Other modes do nothing.
           >= BOTH_PROMPT_SECONDS     show the "Hold Ns for Factory Reset" overlay
                                      countdown while still held
           >= FACTORY_RESET_HOLD      blank the display ("Factory Reset") and fire
                                      the reset
-        Released before BOTH_CYCLE_MIN_SECONDS does nothing (accidental tap).
+        Let go before the reset and nothing happens. (Changing the sport moved
+        to a single-button hold, see _monitor_solo_press.)
 
         Mechanical buttons chatter, so a single sampled HIGH is not treated as a
         release — both must read released continuously for RELEASE_DEBOUNCE
@@ -261,7 +286,6 @@ class ButtonManager:
         released_since: float | None = None
         last_progress_log = 0.0
         prompt_shown_for = -1  # last whole-second value pushed to the overlay
-        cycled = False  # inner cycle already fired at the 3s mark
         try:
             while True:
                 time.sleep(0.05)
@@ -288,10 +312,7 @@ class ButtonManager:
                         # release so the display resumes normal rendering.
                         if prompt_shown_for >= 0:
                             self._set_overlay(None)
-                        logger.info(
-                            f"Both-hold released after {held:.1f}s "
-                            f"(cycled={cycled})"
-                        )
+                        logger.info(f"Both-hold released after {held:.1f}s")
                         return
                     continue
 
@@ -305,20 +326,6 @@ class ButtonManager:
                         f"Both-hold: {elapsed:.0f}s / {FACTORY_RESET_HOLD_SECONDS}s"
                     )
                     last_progress_log = elapsed
-
-                # At the 3s mark, cycle the inner item once WHILE still held, so
-                # the change happens under the user's fingers (immediate feedback
-                # that 3s elapsed). Sports mode only; other modes reserved.
-                if not cycled and elapsed >= BOTH_CYCLE_MIN_SECONDS:
-                    cycled = True
-                    active = read_settings().get("active_display", DISPLAY_MODES[0])
-                    if active == "sports":
-                        self._cycle_sport()
-                    else:
-                        logger.info(
-                            f"Both-hold hit {BOTH_CYCLE_MIN_SECONDS}s in {active!r} "
-                            "— no inner cycle defined for this mode"
-                        )
 
                 # From PROMPT_SECONDS on, show a live countdown overlay so the
                 # user sees how long is left before the reset fires.
@@ -351,19 +358,19 @@ class ButtonManager:
                 self._hold_start = None
             self._set_overlay(None)
 
-    def _cycle_sport(self) -> None:
-        """Advance sports mode to the next sport in SPORTS_CYCLE."""
+    def _cycle_sport(self, step: int = 1) -> None:
+        """Move sports mode to the previous (-1) or next (+1) sport in SPORTS_CYCLE."""
         settings = read_settings()
         sports = settings.setdefault("sports", {})
         current = sports.get("sport", SPORTS_CYCLE[0])
         idx = SPORTS_CYCLE.index(current) if current in SPORTS_CYCLE else 0
-        nxt = SPORTS_CYCLE[(idx + 1) % len(SPORTS_CYCLE)]
+        nxt = SPORTS_CYCLE[(idx + step) % len(SPORTS_CYCLE)]
         sports["sport"] = nxt
         # A pending one-shot jump belongs to the old league; clear it on switch.
         if nxt != current:
             sports["force_event_id"] = ""
         write_settings(settings)
-        logger.info(f"Both-hold cycled sport: {current!r} → {nxt!r}")
+        logger.info(f"Button hold cycled sport: {current!r} → {nxt!r}")
 
     def _set_overlay(self, overlay: dict | None) -> None:
         try:
@@ -392,20 +399,25 @@ class ButtonManager:
         logger.info(f"Button switched display to {mode}")
 
     def _restart(self) -> None:
-        logger.info("Restart triggered — button 1 held for 10 seconds")
+        logger.info(
+            f"Restart triggered — power button held for {POWER_RESTART_HOLD_SECONDS} seconds"
+        )
         try:
             SystemManager().reboot()
         except Exception as e:
             logger.error(f"Restart failed: {e}")
+            power_led.unlatch()
 
     def _shutdown(self) -> None:
         logger.info(
-            f"Shutdown triggered — power button held for {POWER_HOLD_SECONDS} seconds"
+            "Shutdown triggered — power button released after "
+            f"{POWER_SHUTDOWN_HOLD_SECONDS}+ seconds"
         )
         try:
             SystemManager().shutdown()
         except Exception as e:
             logger.error(f"Shutdown failed: {e}")
+            power_led.unlatch()
 
     def _factory_reset(self) -> None:
         logger.info("Factory reset triggered — both buttons held for 10 seconds")
