@@ -57,6 +57,44 @@ clear_port80_redirect() {
     log "Removed port-80 forward rule (if present)."
 }
 
+# Factory reset: remove everything the last owner left behind, so only the code and
+# what it needs to run stay. Runs as root at boot, before the setup portal starts.
+# Every step is best effort: a failed delete must never stop the portal coming up.
+# Kept: code, website/dist, fonts, venv, dev_config.json, tracked data files, the
+# airline logo cache (public images), and SSH keys (the owner's way back in).
+wipe_user_data() {
+    log "Factory reset: wiping logs, history and caches..."
+    # Project runtime files (all gitignored, recreated on demand).
+    rm -f "$PROJECT_DIR"/api/baby_log.json* \
+          "$PROJECT_DIR"/api/data/health.jsonl "$PROJECT_DIR"/api/data/health.tmp \
+          "$PROJECT_DIR"/api/data/weather_cache.json "$PROJECT_DIR"/api/data/weather_cache.tmp \
+          "$PROJECT_DIR"/api/data/flight_routes.json "$PROJECT_DIR"/api/data/flight_routes.tmp \
+          "$PROJECT_DIR"/wifi_setup/.last_scan.json 2>/dev/null || true
+    rm -rf "$PROJECT_DIR"/logs 2>/dev/null || true
+    # NetworkManager memory of old networks (leases, last-used times, seen access points).
+    rm -f /var/lib/NetworkManager/*.lease /var/lib/NetworkManager/timestamps \
+          /var/lib/NetworkManager/seen-bssids 2>/dev/null || true
+    # Shell history of the device user and root.
+    local owner home
+    owner="$(stat -c %U "$PROJECT_DIR" 2>/dev/null || echo pi)"
+    home="$(getent passwd "$owner" | cut -d: -f6)"
+    for h in "$home" /root; do
+        [[ -n "$h" ]] || continue
+        rm -f "$h/.bash_history" "$h/.zsh_history" "$h/.python_history" "$h/.lesshst" 2>/dev/null || true
+    done
+    # System journal (holds network names and activity).
+    journalctl --rotate >/dev/null 2>&1 || true
+    journalctl --vacuum-time=1s >/dev/null 2>&1 || true
+    # App logs last. Rotated copies and state files go; live logs are emptied in
+    # place so services that hold them open keep writing to the same file.
+    if [[ -d /var/log/nuggies ]]; then
+        find /var/log/nuggies -mindepth 1 -type f ! -name "*.log" -delete 2>/dev/null || true
+        find /var/log/nuggies -mindepth 1 -type f -name "*.log" -exec truncate -s 0 {} + 2>/dev/null || true
+        find /var/log/nuggies -mindepth 1 -type d -empty -delete 2>/dev/null || true
+    fi
+    log "Factory reset: logs, history and caches wiped."
+}
+
 log "=== Nuggies WiFi boot check starting ==="
 
 # If a factory WiFi reset was requested, wipe all saved WiFi connections now
@@ -79,6 +117,7 @@ if [[ -f "$PROJECT_DIR/.factory_wifi_reset" ]]; then
     # Never fatal — a failed rename must not stop the setup portal from coming up.
     ( cd "$PROJECT_DIR" && python3 -m wifi_setup.device_name --reset-hostname ) 2>&1 | tee -a "$LOG" \
         && log "Hostname reset to default." || log "WARNING: hostname reset failed (continuing)."
+    wipe_user_data
 fi
 
 # --- Resolve the configured verdict via the single shared resolver (task 2.1). ---
