@@ -21,6 +21,7 @@ _DISPLAY_SCRIPTS = {
     "stocks": _PROJECT_ROOT / "display" / "stocks" / "main.py",
     "text": _PROJECT_ROOT / "display" / "text" / "main.py",
     "weather": _PROJECT_ROOT / "display" / "weather" / "main.py",
+    "baby": _PROJECT_ROOT / "display" / "baby" / "main.py",
 }
 
 _DISPLAY_LOG = LOG_DIR / "display.log"

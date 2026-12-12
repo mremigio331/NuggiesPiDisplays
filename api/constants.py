@@ -1,4 +1,13 @@
-DISPLAY_MODES = ["clock", "flight", "mta", "sports", "stocks", "text", "weather"]
+DISPLAY_MODES = [
+    "clock",
+    "flight",
+    "mta",
+    "sports",
+    "stocks",
+    "text",
+    "weather",
+    "baby",
+]
 
 # Sport cycle order for the both-button short-hold (sports mode). Matches the
 # display's _SPORT_CONFIG registry and the web UI's alphabetical league order.

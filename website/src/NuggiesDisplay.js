@@ -13,6 +13,7 @@ import ClockSettings from "./pages/clock/ClockSettings";
 import Flight from "./pages/flight/Flight";
 import FlightSettings from "./pages/flight/FlightSettings";
 import Text from "./pages/text/Text";
+import Baby from "./pages/baby/Baby";
 import TextSettings from "./pages/text/TextSettings";
 import System from "./pages/system/System";
 import Logs from "./pages/system/Logs";
@@ -40,6 +41,7 @@ export default function NuggiesDisplay() {
         <Route path="/flight" element={<Flight />} />
         <Route path="/flight/settings" element={<FlightSettings />} />
         <Route path="/text" element={<Text />} />
+        <Route path="/baby" element={<Baby />} />
         <Route path="/text/settings" element={<TextSettings />} />
         <Route path="/sports" element={<Sports />} />
         <Route path="/sports/settings" element={<SportsSettings />} />

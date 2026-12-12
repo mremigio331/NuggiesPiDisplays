@@ -10,6 +10,7 @@ export const NAV_ITEMS = [
   { key: "stocks", label: "Stocks", icon: "📈", path: "/stocks" },
   { key: "text", label: "Text", icon: "💬", path: "/text" },
   { key: "weather", label: "Weather", icon: "🌤", path: "/weather" },
+  { key: "baby", label: "Baby", icon: "👶", path: "/baby" },
   { key: "cycle", label: "Cycle", icon: "🔁", path: "/cycle" },
 ];
 

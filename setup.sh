@@ -260,6 +260,7 @@ $USER ALL=(ALL) NOPASSWD: $PYTHON $SCRIPT_DIR/display/sports/main.py
 $USER ALL=(ALL) NOPASSWD: $PYTHON $SCRIPT_DIR/display/stocks/main.py
 $USER ALL=(ALL) NOPASSWD: $PYTHON $SCRIPT_DIR/display/text/main.py
 $USER ALL=(ALL) NOPASSWD: $PYTHON $SCRIPT_DIR/display/weather/main.py
+$USER ALL=(ALL) NOPASSWD: $PYTHON $SCRIPT_DIR/display/baby/main.py
 $USER ALL=(ALL) NOPASSWD: $PYTHON $SCRIPT_DIR/display/setup/main.py
 # Rename the device from the System page. The script re-validates the name.
 $USER ALL=(ALL) NOPASSWD: $PYTHON $SCRIPT_DIR/wifi_setup/device_name.py --set *
@@ -897,6 +898,8 @@ verify_permissions() {
         "$USER ALL=(ALL) NOPASSWD: $PYTHON $SCRIPT_DIR/display/text/main.py"
     _assert_sudoers_line "grant: display/weather/main.py" \
         "$USER ALL=(ALL) NOPASSWD: $PYTHON $SCRIPT_DIR/display/weather/main.py"
+    _assert_sudoers_line "grant: display/baby/main.py" \
+        "$USER ALL=(ALL) NOPASSWD: $PYTHON $SCRIPT_DIR/display/baby/main.py"
     _assert_sudoers_line "grant: display/setup/main.py" \
         "$USER ALL=(ALL) NOPASSWD: $PYTHON $SCRIPT_DIR/display/setup/main.py"
     _assert_sudoers_line "grant: wifi_setup/device_name.py --set" \

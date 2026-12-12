@@ -13,6 +13,7 @@ logs/
 # Runtime state
 display.pid
 api/settings.json
+api/baby_log.json*
 dev_config.json
 .wifi_configured
 .force_portal

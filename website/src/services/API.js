@@ -206,3 +206,8 @@ export const showWeatherView = (view) => updateWeatherSettings({ force_view: vie
 // Keep the display on one screen until unlocked; "" unlocks
 export const lockWeatherView = (view) => updateWeatherSettings({ locked_view: view });
 export const geocodeLocation = (q) => handle(api.get("/weather/geocode", { params: { q } }));
+
+// Baby log. GET returns { now, last:{feed,diaper}, events:[{id,type,at}] } newest first.
+export const getBabyLog = (limit = 50) => handle(api.get("/baby/log", { params: { limit } }));
+export const addBabyLog = (body) => handle(api.post("/baby/log", body));
+export const deleteBabyLog = (id) => handle(api.delete(`/baby/log/${id}`));
