@@ -30,6 +30,7 @@ module.exports = {
     new HtmlWebpackPlugin({
       template: "./public/index.html",
       title: "Nuggies Display",
+      favicon: "./src/assets/favicon.png",
     }),
   ],
   devServer: {

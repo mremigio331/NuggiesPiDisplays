@@ -6,6 +6,7 @@ import { getNotificationsContext } from "../services/Notifications";
 import { useSystemStatus } from "../hooks/useSystemStatus";
 import { useTimers } from "../hooks/useTimers";
 import { dismissDoneTimers, getUpdateStatus } from "../services/API";
+import logo from "../assets/nuggiesdisplays-logo.svg";
 import "./AppLayout.css";
 
 export default function AppLayout({ children }) {
@@ -43,6 +44,7 @@ export default function AppLayout({ children }) {
     <div className="ml-shell">
       <header className="ml-topbar">
         <button className="ml-brand" onClick={goHome}>
+          <img className="ml-brand-logo" src={logo} alt="" />
           Nuggies Display
         </button>
 
