@@ -234,6 +234,19 @@ sudo systemctl stop nuggies-api nuggies-web
 sudo systemctl disable nuggies-api nuggies-web
 ```
 
+### Option 3 — Emulator on a Mac (no Pi)
+
+Runs the API, website and display in a Raspberry Pi OS (arm64) container, with
+a live LED panel page and emulated buttons. Needs Docker Desktop.
+
+```bash
+./emulator/run.sh            # build on first run, start, open the panel page
+./emulator/run.sh --rebuild  # after changing requirements or package-lock
+./emulator/run.sh --shell    # shell inside the running emulator
+```
+
+Ports are bound to 127.0.0.1 only. See [emulator/README.md](emulator/README.md).
+
 ---
 
 ## Project Structure

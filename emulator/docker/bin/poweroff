@@ -1,0 +1,6 @@
+#!/bin/bash
+# Emulator stub: "poweroff" halts until the Power button is pressed.
+source /app/emulator/docker/lib.sh
+mkdir -p "$EMU_STATE" && touch "$EMU_STATE/halted"
+emu_event "poweroff (emulated)"
+emu_stop_api

@@ -1,0 +1,195 @@
+:root {
+  color-scheme: dark;
+  --bg: #111317;
+  --card: #1a1d23;
+  --line: #2b2f37;
+  --text: #e6e8ec;
+  --muted: #9aa1ad;
+  --accent: #4da3ff;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font:
+    14px/1.4 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line);
+}
+h1 {
+  font-size: 16px;
+  margin: 0 12px 0 0;
+}
+h2 {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 8px;
+}
+.pill {
+  padding: 2px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  background: var(--card);
+}
+.pill.on {
+  color: #7ee787;
+  border-color: #2f6f3a;
+}
+.pill.off {
+  color: #ff7b72;
+  border-color: #7a2d2a;
+}
+.pill.link {
+  color: var(--accent);
+  text-decoration: none;
+}
+main {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(220px, 1fr);
+  gap: 20px;
+  padding: 20px;
+}
+@media (max-width: 1100px) {
+  main {
+    grid-template-columns: 1fr;
+  }
+}
+.panel-frame {
+  position: relative;
+  display: inline-block;
+  padding: 18px;
+  background: #050505;
+  border: 1px solid #000;
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 6px #222,
+    0 10px 30px rgba(0, 0, 0, 0.6);
+}
+canvas#panel {
+  display: block;
+}
+.overlay {
+  position: absolute;
+  inset: 18px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 18px;
+  letter-spacing: 0.05em;
+}
+.hidden {
+  display: none;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 22px;
+}
+.group {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.tools {
+  flex-direction: column;
+  align-items: flex-start;
+}
+button.hw {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 120px;
+  padding: 10px 12px;
+  background: #23262d;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+  user-select: none;
+  touch-action: none;
+}
+button.hw small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+}
+button.hw .cap {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #555, #222);
+  border: 2px solid #111;
+  box-shadow: 0 3px 0 #000;
+}
+button.hw.down {
+  background: #1d3350;
+  border-color: var(--accent);
+}
+button.hw.down .cap {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #000;
+}
+.powerbtn {
+  flex-direction: row !important;
+  gap: 12px !important;
+}
+.ring {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #2a2a2a 0 40%, transparent 41%);
+  border: 5px solid #333;
+  transition:
+    border-color 60ms linear,
+    box-shadow 60ms linear;
+}
+.label {
+  text-align: left;
+}
+.ledinfo {
+  color: var(--muted);
+  font-size: 12px;
+}
+button.tool {
+  padding: 6px 12px;
+  background: #23262d;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.hold {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  min-height: 1.4em;
+}
+.log ol {
+  margin: 0;
+  padding-left: 18px;
+  max-height: 520px;
+  overflow: auto;
+  color: var(--muted);
+  font:
+    12px/1.5 ui-monospace,
+    Menlo,
+    monospace;
+}

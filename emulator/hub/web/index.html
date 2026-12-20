@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Nuggies Display Emulator</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Nuggies Display Emulator</h1>
+      <span id="conn" class="pill off">connecting</span>
+      <span id="mode" class="pill">mode: -</span>
+      <span id="fps" class="pill">0 fps</span>
+      <a id="website" class="pill link" target="_blank" rel="noopener"
+        >Open website</a
+      >
+    </header>
+
+    <main>
+      <section class="device">
+        <div class="panel-frame">
+          <canvas id="panel" aria-label="64 by 32 LED panel"></canvas>
+          <div id="overlay" class="overlay hidden"></div>
+        </div>
+
+        <div class="controls">
+          <div class="group">
+            <button class="hw" data-btn="btn1" title="Key 1">
+              <span class="cap"></span>Button 1<small
+                >prev · hold 2s: prev item</small
+              >
+            </button>
+            <button class="hw" data-btn="btn2" title="Key 2">
+              <span class="cap"></span>Button 2<small
+                >next · hold 2s: next item</small
+              >
+            </button>
+            <button class="hw" data-btn="both" title="Key B">
+              <span class="cap"></span>Both<small
+                >hold 10s: factory reset</small
+              >
+            </button>
+          </div>
+
+          <div class="group power">
+            <button class="hw powerbtn" data-btn="power" title="Key P">
+              <span id="ring" class="ring"></span>
+              <span class="label"
+                >Power<small>tap: on/off · 5s: off · 10s: restart</small></span
+              >
+            </button>
+            <div class="ledinfo">LED <span id="ledname">off</span></div>
+          </div>
+
+          <div class="group tools">
+            <label
+              ><input type="checkbox" id="sticky" /> Latch (click to hold, click
+              again to let go)</label
+            >
+            <button id="restart" class="tool">Restart display</button>
+            <span id="hold" class="hold"></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="log">
+        <h2>Events</h2>
+        <ol id="events"></ol>
+      </section>
+    </main>
+    <script src="app.js"></script>
+  </body>
+</html>

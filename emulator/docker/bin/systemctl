@@ -1,0 +1,11 @@
+#!/bin/bash
+# Emulator stub: no systemd in the container. Service restarts map to the
+# emulator's own processes; everything else is logged and succeeds.
+source /app/emulator/docker/lib.sh
+emu_event "systemctl $* (stubbed)"
+case "$*" in
+    *"restart nuggies-api"*) emu_stop_api ;;
+    reboot*) exec reboot ;;
+    poweroff*|halt*) exec poweroff ;;
+esac
+exit 0

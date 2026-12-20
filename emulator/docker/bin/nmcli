@@ -1,0 +1,5 @@
+#!/bin/bash
+# Emulator stub: no NetworkManager in the container.
+source /app/emulator/docker/lib.sh
+echo "$(date '+%F %T') nmcli $*" >>"$EMU_LOG"
+exit 0

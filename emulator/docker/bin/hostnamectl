@@ -1,0 +1,5 @@
+#!/bin/bash
+# Emulator stub: renaming the container is not useful.
+source /app/emulator/docker/lib.sh
+emu_event "hostnamectl $* (stubbed)"
+exit 0

@@ -1,0 +1,6 @@
+#!/bin/bash
+# Emulator stub: "reboot" restarts the API and display inside the container.
+source /app/emulator/docker/lib.sh
+mkdir -p "$EMU_STATE" && touch "$EMU_STATE/rebooting"
+emu_event "reboot (emulated)"
+emu_stop_api

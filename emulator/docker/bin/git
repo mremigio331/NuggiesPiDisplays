@@ -1,0 +1,22 @@
+#!/bin/bash
+# Emulator guard: /app is your Mac checkout. Let the API read git state, but
+# refuse anything that moves refs or rewrites files (the in-app updater runs
+# `git fetch --tags --force` and `git reset --hard`).
+source /app/emulator/docker/lib.sh
+args=("$@")
+i=0
+while [[ $i -lt ${#args[@]} ]]; do
+    case "${args[$i]}" in
+        -C|-c) i=$((i + 2)) ;;
+        -*) i=$((i + 1)) ;;
+        *) break ;;
+    esac
+done
+sub=${args[$i]:-}
+case "$sub" in
+    fetch|pull|reset|checkout|switch|clean|stash|merge|rebase|restore|commit|push|tag|am|apply|cherry-pick|revert|gc|prune|worktree|config)
+        emu_event "git $sub blocked in emulator"
+        echo "emulator: 'git $sub' is blocked so your checkout is never changed" >&2
+        exit 1 ;;
+esac
+exec /usr/bin/git "$@"
