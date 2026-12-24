@@ -170,11 +170,75 @@ function LogCard({ type, data, events, nowMs, todayKey, add, defaultOunces }) {
   );
 }
 
+const ICON_ACTION = {
+  background: "none",
+  border: "none",
+  color: "#5a7a9a",
+  fontSize: "1rem",
+  cursor: "pointer",
+  padding: 6,
+};
+
+// Inline editor for one History row: the time, and the ounces for a feed.
+function EditRow({ event, nowMs, edit, onDone }) {
+  const isFeed = event.type === "feed";
+  const [when, setWhen] = React.useState(() => localInput(Date.parse(event.at)));
+  const [ounces, setOunces] = React.useState(event.ounces ?? "");
+  const save = () => {
+    const body = { id: event.id };
+    const at = new Date(when).toISOString();
+    if (Date.parse(at) !== Date.parse(event.at)) body.at = at;
+    const nextOz = ounces === "" ? null : Number(ounces);
+    if (isFeed && nextOz !== (event.ounces ?? null)) body.ounces = nextOz;
+    if (Object.keys(body).length === 1) return onDone();
+    edit.mutate(body, { onSuccess: onDone });
+  };
+  return (
+    <div style={{ padding: "8px 12px", display: "flex", flexWrap: "wrap", gap: 8 }}>
+      <input
+        className="m-input"
+        type="datetime-local"
+        value={when}
+        max={localInput(nowMs)}
+        onChange={(e) => setWhen(e.target.value)}
+        style={{ flex: "1 1 180px" }}
+      />
+      {isFeed && (
+        <input
+          className="m-input"
+          type="number"
+          inputMode="decimal"
+          min="0.5"
+          max="20"
+          step="0.5"
+          placeholder="oz"
+          value={ounces}
+          onChange={(e) => setOunces(e.target.value)}
+          style={{ width: 80 }}
+          aria-label="Ounces"
+        />
+      )}
+      <button className="m-btn m-btn-primary" disabled={edit.isPending || !when} onClick={save}>
+        {edit.isPending ? "Saving…" : "Save"}
+      </button>
+      <button className="m-btn m-btn-neutral" onClick={onDone}>
+        Cancel
+      </button>
+      {edit.isError && (
+        <div style={{ color: "#e05050", fontSize: "0.8rem", width: "100%" }}>
+          {edit.error?.response?.data?.detail ?? "That did not save."}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function Baby() {
   const navigate = useNavigate();
   const { data, dataUpdatedAt, isLoading, isError } = useBabyLog();
   const { data: settings } = useBabySettings();
-  const { add, remove } = useBabyLogActions();
+  const { add, remove, edit } = useBabyLogActions();
+  const [editing, setEditing] = React.useState(null);
   const nowMs = useDeviceNowMs(data, dataUpdatedAt);
 
   const events = data?.events ?? [];
@@ -261,42 +325,61 @@ export default function Baby() {
                         {day}
                       </div>
                     )}
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 10,
-                        padding: "8px 12px",
-                      }}
-                    >
-                      <span style={{ fontSize: "1.2rem" }}>{t.icon}</span>
-                      <span style={{ flex: 1 }}>
-                        <span style={{ color: t.color, fontWeight: 700 }}>{t.label}</span>{" "}
-                        {clock(e.at)}
-                        {e.ounces ? (
-                          <span style={{ color: "#8aa0b8" }}> · {oz(e.ounces)}</span>
-                        ) : null}
-                      </span>
-                      <button
-                        aria-label={`Delete ${t.label} at ${clock(e.at)}`}
-                        disabled={remove.isPending}
-                        onClick={() => {
-                          if (window.confirm(`Delete this ${t.label.toLowerCase()}?`)) {
-                            remove.mutate(e.id);
-                          }
+                    {editing === e.id ? (
+                      <EditRow
+                        event={e}
+                        nowMs={nowMs}
+                        edit={edit}
+                        onDone={() => {
+                          edit.reset();
+                          setEditing(null);
                         }}
+                      />
+                    ) : (
+                      <div
                         style={{
-                          background: "none",
-                          border: "none",
-                          color: "#5a7a9a",
-                          fontSize: "1rem",
-                          cursor: "pointer",
-                          padding: 6,
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 10,
+                          padding: "8px 12px",
                         }}
                       >
-                        ✕
-                      </button>
-                    </div>
+                        <span style={{ fontSize: "1.2rem" }}>{t.icon}</span>
+                        <span style={{ flex: 1 }}>
+                          <span style={{ color: t.color, fontWeight: 700 }}>{t.label}</span>{" "}
+                          {clock(e.at)}
+                          {e.ounces ? (
+                            <span style={{ color: "#8aa0b8" }}> · {oz(e.ounces)}</span>
+                          ) : null}
+                        </span>
+                        <button
+                          aria-label={`Edit ${t.label} at ${clock(e.at)}`}
+                          onClick={() => setEditing(e.id)}
+                          style={ICON_ACTION}
+                        >
+                          ✎
+                        </button>
+                        <button
+                          aria-label={`Delete ${t.label} at ${clock(e.at)}`}
+                          disabled={remove.isPending}
+                          onClick={() => {
+                            if (window.confirm(`Delete this ${t.label.toLowerCase()}?`)) {
+                              remove.mutate(e.id);
+                            }
+                          }}
+                          style={{
+                            background: "none",
+                            border: "none",
+                            color: "#5a7a9a",
+                            fontSize: "1rem",
+                            cursor: "pointer",
+                            padding: 6,
+                          }}
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    )}
                   </React.Fragment>
                 );
               })}

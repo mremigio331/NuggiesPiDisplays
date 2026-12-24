@@ -107,6 +107,29 @@ async def add_log(body: LogBody):
     return JSONResponse({"event": event, "shown": shown})
 
 
+class EditBody(BaseModel):
+    # Send only what changes. ounces null clears a feed's amount.
+    at: str | None = None
+    ounces: float | None = None
+
+
+@router.patch("/log/{event_id}")
+async def edit_log(event_id: str, body: EditBody):
+    fields = {}
+    if "at" in body.model_fields_set:
+        fields["at"] = body.at
+    if "ounces" in body.model_fields_set:
+        fields["ounces"] = body.ounces
+    try:
+        event = baby.update_event(event_id, **fields)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    if event is None:
+        raise HTTPException(status_code=404, detail="no such event")
+    logger.info(f"Baby log edited: {event}")
+    return JSONResponse({"event": event})
+
+
 @router.delete("/log/{event_id}")
 async def delete_log(event_id: str):
     if not baby.delete_event(event_id):

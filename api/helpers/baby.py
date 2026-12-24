@@ -129,6 +129,36 @@ def add_event(
     return event
 
 
+_UNSET = object()
+
+
+def update_event(event_id: str, at=_UNSET, ounces=_UNSET) -> dict | None:
+    """Change a logged event's time and/or a feed's ounces. Only the fields
+    passed change; ounces=None clears the amount. Returns the event, or None
+    if there is no such event. Raises ValueError on a bad value."""
+    if at is not _UNSET:
+        when = _parse(at) if at else None
+        if when is None:
+            raise ValueError("time is required")
+        if when > now() + _FUTURE_SLACK:
+            raise ValueError("time is in the future")
+    oz = clean_ounces(ounces) if ounces is not _UNSET else _UNSET
+    with FileLock(_LOCK):
+        events = _read()
+        event = next((e for e in events if e["id"] == event_id), None)
+        if event is None:
+            return None
+        if at is not _UNSET:
+            event["at"] = _iso(when)
+        if oz is not _UNSET and event["type"] == "feed":
+            if oz is None:
+                event.pop("ounces", None)
+            else:
+                event["ounces"] = oz
+        _write(events)
+    return event
+
+
 def delete_event(event_id: str) -> bool:
     with FileLock(_LOCK):
         events = _read()

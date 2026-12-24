@@ -1,6 +1,12 @@
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { addBabyLog, deleteBabyLog, getBabyLog, getBabySettings } from "../services/API";
+import {
+  addBabyLog,
+  deleteBabyLog,
+  editBabyLog,
+  getBabyLog,
+  getBabySettings,
+} from "../services/API";
 
 // Polls so a feed logged from Siri or another phone shows up without a reload.
 export function useBabyLog() {
@@ -18,7 +24,12 @@ export function useBabyLogActions() {
   // body: { type, at?, ounces? }
   const add = useMutation({ mutationFn: (body) => addBabyLog(body), onSuccess: done });
   const remove = useMutation({ mutationFn: (id) => deleteBabyLog(id), onSuccess: done });
-  return { add, remove };
+  // { id, at?, ounces? }
+  const edit = useMutation({
+    mutationFn: ({ id, ...body }) => editBabyLog(id, body),
+    onSuccess: done,
+  });
+  return { add, remove, edit };
 }
 
 // The device's "now" in ms, ticking every 10 seconds. It counts from the Pi's

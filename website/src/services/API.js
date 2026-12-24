@@ -259,6 +259,8 @@ export const geocodeLocation = (q) => handle(api.get("/weather/geocode", { param
 export const getBabyLog = (limit = 50) => handle(api.get("/baby/log", { params: { limit } }));
 export const addBabyLog = (body) => handle(api.post("/baby/log", body));
 export const deleteBabyLog = (id) => handle(api.delete(`/baby/log/${id}`));
+// PATCH { at?, ounces? }: only the fields sent change; ounces null clears it.
+export const editBabyLog = (id, body) => handle(api.patch(`/baby/log/${id}`, body));
 export const getBabySettings = () => handle(api.get("/baby/settings"));
 export const updateBabySettings = (body) => handle(api.put("/baby/settings", body));
 
