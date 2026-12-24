@@ -138,8 +138,9 @@ async def delete_log(event_id: str):
 
 
 class BabySettingsBody(BaseModel):
-    # null clears the default
+    # Send only what changes. null clears a value.
     default_ounces: float | None = None
+    feed_alert_seconds: int | None = None
 
 
 @router.get("/settings")
@@ -149,8 +150,14 @@ async def get_settings():
 
 @router.put("/settings")
 async def update_settings(body: BabySettingsBody):
+    changes = {}
     try:
-        oz = baby.clean_ounces(body.default_ounces)
+        if "default_ounces" in body.model_fields_set:
+            changes["default_ounces"] = baby.clean_ounces(body.default_ounces)
+        if "feed_alert_seconds" in body.model_fields_set:
+            changes["feed_alert_seconds"] = baby.clean_alert_seconds(
+                body.feed_alert_seconds
+            )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
-    return JSONResponse(baby.save_baby_settings({"default_ounces": oz}))
+    return JSONResponse(baby.save_baby_settings(changes))

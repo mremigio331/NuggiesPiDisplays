@@ -201,21 +201,46 @@ def _today(events: list) -> dict:
 
 # ── Settings ────────────────────────────────────────────────────────────────
 
-DEFAULT_SETTINGS = {"default_ounces": None}
+# feed_alert_seconds: warn on the website when the last feed is older than
+# this. None (the default) turns the alert off.
+DEFAULT_SETTINGS = {"default_ounces": None, "feed_alert_seconds": None}
+MAX_ALERT_SECONDS = 24 * 3600
+
+
+def clean_alert_seconds(value) -> int | None:
+    """Whole seconds, or None. Raises ValueError when out of range."""
+    if value is None or value == "":
+        return None
+    seconds = int(round(float(value)))
+    if not 0 < seconds <= MAX_ALERT_SECONDS:
+        raise ValueError("the alert must be more than 0 and at most 24 hours")
+    return seconds
 
 
 def read_baby_settings() -> dict:
     raw = read_settings().get("baby")
     raw = raw if isinstance(raw, dict) else {}
-    try:
-        oz = clean_ounces(raw.get("default_ounces"))
-    except (TypeError, ValueError):
-        oz = None
-    return {**DEFAULT_SETTINGS, "default_ounces": oz}
+    out = dict(DEFAULT_SETTINGS)
+    alert = raw.get("feed_alert_seconds")
+    if alert is None and raw.get("feed_alert_hours") is not None:
+        try:  # saved by the first version of the alert, in hours
+            alert = float(raw["feed_alert_hours"]) * 3600
+        except (TypeError, ValueError):
+            alert = None
+    for key, clean, value in (
+        ("default_ounces", clean_ounces, raw.get("default_ounces")),
+        ("feed_alert_seconds", clean_alert_seconds, alert),
+    ):
+        try:
+            out[key] = clean(value)
+        except (TypeError, ValueError):
+            out[key] = None
+    return out
 
 
-def save_baby_settings(baby: dict) -> dict:
+def save_baby_settings(changes: dict) -> dict:
+    """Save only the keys given; the rest keep their saved values."""
     settings = read_settings()
-    settings["baby"] = baby
+    settings["baby"] = {**read_baby_settings(), **changes}
     write_settings(settings)
     return read_baby_settings()

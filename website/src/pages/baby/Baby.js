@@ -62,13 +62,21 @@ function formatHours(h) {
 
 const oz = (n) => `${Number(n)} oz`;
 
+// 5400 -> "1h 30m", 4530 -> "1h 15m 30s", 900 -> "15m"
+function formatSeconds(total) {
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  return [h && `${h}h`, m && `${m}m`, s && `${s}s`].filter(Boolean).join(" ") || "0s";
+}
+
 // A datetime-local value ("2026-12-24T16:30") for a time in ms, in this phone's zone.
 function localInput(ms) {
   const d = new Date(ms - new Date(ms).getTimezoneOffset() * 60000);
   return d.toISOString().slice(0, 16);
 }
 
-function LogCard({ type, data, events, nowMs, todayKey, add, defaultOunces }) {
+function LogCard({ type, data, events, nowMs, todayKey, add, defaultOunces, overdue }) {
   const { label, icon, color } = TYPES[type];
   const isFeed = type === "feed";
   const [ounces, setOunces] = React.useState(defaultOunces ?? "");
@@ -95,7 +103,14 @@ function LogCard({ type, data, events, nowMs, todayKey, add, defaultOunces }) {
   };
 
   return (
-    <div className="m-card" style={{ margin: 0, textAlign: "center" }}>
+    <div
+      className="m-card"
+      style={{
+        margin: 0,
+        textAlign: "center",
+        ...(overdue ? { border: "2px solid #e05050", boxShadow: "0 0 12px #e0505055" } : {}),
+      }}
+    >
       <div style={{ fontSize: "2rem", lineHeight: 1 }}>{icon}</div>
       <div style={{ fontWeight: 700, color: "#c0d0e0", marginTop: 6 }}>{label}</div>
       <div style={{ fontSize: "1.2rem", fontWeight: 700, marginTop: 6 }}>
@@ -104,7 +119,7 @@ function LogCard({ type, data, events, nowMs, todayKey, add, defaultOunces }) {
           <span style={{ fontSize: "0.85rem", color: "#8aa0b8" }}> · {oz(last.ounces)}</span>
         ) : null}
       </div>
-      <div style={{ fontSize: "0.8rem", color }}>
+      <div style={{ fontSize: "0.8rem", color: overdue ? "#e05050" : color }}>
         {last ? ago(nowMs - Date.parse(last.at)) : "nothing logged yet"}
       </div>
       <div style={{ fontSize: "0.7rem", color: "#5a7a9a", marginTop: 6 }}>
@@ -244,6 +259,14 @@ export default function Baby() {
   const events = data?.events ?? [];
   const todayKey = new Date(nowMs).toDateString();
 
+  // Off until a max time is set in Baby Settings.
+  const alertSeconds = settings?.feed_alert_seconds;
+  const lastFeed = data?.last?.feed;
+  const sinceFeedMs = lastFeed ? nowMs - Date.parse(lastFeed.at) : null;
+  const feedOverdue = Boolean(
+    alertSeconds && sinceFeedMs != null && sinceFeedMs > alertSeconds * 1000
+  );
+
   return (
     <div>
       <div
@@ -274,6 +297,22 @@ export default function Baby() {
         <div className="m-card">Could not load the baby log.</div>
       ) : (
         <>
+          {feedOverdue && (
+            <div
+              role="alert"
+              className="m-card"
+              style={{
+                margin: "0 0 10px",
+                border: "2px solid #e05050",
+                background: "#2a1214",
+                color: "#ffb0b0",
+                fontWeight: 600,
+              }}
+            >
+              🍼 It's been {ago(sinceFeedMs).replace(" ago", "")} since the last feed. The limit is{" "}
+              {formatSeconds(alertSeconds)}.
+            </div>
+          )}
           <div
             style={{
               display: "grid",
@@ -291,6 +330,7 @@ export default function Baby() {
                 todayKey={todayKey}
                 add={add}
                 defaultOunces={settings?.default_ounces}
+                overdue={type === "feed" && feedOverdue}
               />
             ))}
           </div>
