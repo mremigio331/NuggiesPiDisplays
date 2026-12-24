@@ -193,3 +193,83 @@ button.tool {
     Menlo,
     monospace;
 }
+
+.data {
+  grid-column: 1 / -1;
+  padding: 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.data-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.data-head h2 {
+  margin: 0 8px 0 0;
+}
+.data select,
+.data input {
+  background: #23262d;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 6px;
+  font: inherit;
+}
+#dpath {
+  min-width: 320px;
+  max-width: 100%;
+}
+.dinfo {
+  color: var(--muted);
+  margin: 10px 0;
+}
+.dinfo.forced {
+  color: #f0b429;
+}
+.dgames {
+  overflow-x: auto;
+  margin-bottom: 10px;
+}
+.dgames table {
+  border-collapse: collapse;
+}
+.dgames td {
+  padding: 3px 4px;
+}
+.dgames thead td {
+  color: var(--muted);
+  font-size: 12px;
+}
+#djson {
+  width: 100%;
+  min-height: 220px;
+  background: #0d0f13;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px;
+  font:
+    12px/1.5 ui-monospace,
+    Menlo,
+    monospace;
+}
+#djson.bad {
+  border-color: #ff7b72;
+}
+.data-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+button.tool.primary {
+  background: #1d3350;
+  border-color: var(--accent);
+}
+button.tool.small {
+  padding: 2px 8px;
+  margin-left: 4px;
+}

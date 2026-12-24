@@ -194,8 +194,14 @@ function connect() {
     else if (msg.t === "status") {
       $("fps").textContent = `${msg.fps} fps`;
       overlay(msg.halted ? "Halted. Press Power to boot." : "");
-    }
+    } else if (msg.t === "data_list") onDataList(msg.items);
+    else if (msg.t === "data") onData(msg);
   };
+  ws.addEventListener("open", () => send({ t: "data_list" }));
+}
+
+function send(msg) {
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg));
 }
 
 let lastMode = "";
@@ -284,3 +290,220 @@ $("restart").addEventListener("click", () => {
   if (ws && ws.readyState === 1)
     ws.send(JSON.stringify({ t: "restart_display" }));
 });
+
+// --- forced data ------------------------------------------------------------
+// The display saves every API answer it gets; here you pick one, edit it and
+// force it. The display then gets the forced copy instead of the API's.
+let dItems = [];
+let dPath = null;
+let dWork = null; // object being edited
+
+function ago(t) {
+  if (!t) return "";
+  const s = Math.max(0, Math.round(Date.now() / 1000 - t));
+  return s < 60 ? `${s}s ago` : `${Math.round(s / 60)}m ago`;
+}
+
+let dListSig = "";
+function onDataList(items) {
+  dItems = items;
+  // Rebuild only on a change, so the 5 s refresh never closes an open menu.
+  const sig = items
+    .map((i) => `${i.forced ? 1 : 0}${i.path}`)
+    .sort()
+    .join("|");
+  if (sig === dListSig) return;
+  dListSig = sig;
+  const list = $("dpaths");
+  list.innerHTML = "";
+  for (const it of items) {
+    const label = it.forced ? "FORCED" : `fetched ${ago(it.t)}`;
+    list.append(new Option(label, it.path));
+  }
+}
+
+// Accept "/api/x", "x", or a full URL; overrides are keyed by the part
+// after /api, which is what the display asks for.
+function normalizePath(raw) {
+  let p = raw.trim();
+  if (!p) return null;
+  try {
+    if (/^https?:\/\//.test(p)) {
+      const u = new URL(p);
+      p = u.pathname + u.search;
+    }
+  } catch (e) {}
+  if (!p.startsWith("/")) p = `/${p}`;
+  if (p === "/api" || p.startsWith("/api/")) p = p.slice(4) || "/";
+  return p;
+}
+
+function loadPath() {
+  dPath = normalizePath($("dpath").value);
+  if (!dPath) {
+    setWork({});
+    $("dinfo").textContent = "Type or pick an API path.";
+    return;
+  }
+  $("dpath").value = dPath;
+  $("dinfo").textContent = `Loading ${dPath}…`;
+  send({ t: "data_get", path: dPath });
+}
+
+function onData(msg) {
+  if (msg.path !== dPath) return;
+  const forced = msg.forced !== null && msg.forced !== undefined;
+  const src = forced ? msg.forced : msg.real;
+  $("dinfo").textContent = forced
+    ? `Forced. The display gets this instead of the API.`
+    : msg.real === null
+      ? `The API gave no data for this path${msg.error ? `: ${msg.error}` : ""}. You can still type JSON and force it.`
+      : `Real data from ${ago(msg.real_t)}. Edit it, then press Force.`;
+  $("dinfo").className = `dinfo ${forced ? "forced" : ""}`;
+  setWork(src === null || src === undefined ? {} : structuredClone(src));
+  $("dreal").dataset.real = JSON.stringify(msg.real);
+}
+
+function setWork(obj) {
+  dWork = obj;
+  $("djson").value = JSON.stringify(obj, null, 2);
+  renderGames();
+}
+
+// Quick editor for scoreboards: one row per game in `games`.
+const GAME_COLS = [
+  ["away_team", "Away"],
+  ["away_score", "Score"],
+  ["home_team", "Home"],
+  ["home_score", "Score"],
+  ["state", "State"],
+  ["status_detail", "Status"],
+  ["period", "Period"],
+  ["clock", "Clock"],
+];
+
+function renderGames() {
+  const box = $("dgames");
+  const games = dWork && Array.isArray(dWork.games) ? dWork.games : null;
+  box.classList.toggle("hidden", !games);
+  if (!games) return;
+  const cols = GAME_COLS.filter(([k]) => games.some((g) => k in g));
+  const t = document.createElement("table");
+  const head = t.createTHead().insertRow();
+  for (const [, label] of cols) head.insertCell().textContent = label;
+  head.insertCell();
+  const body = t.createTBody();
+  games.forEach((g, i) => {
+    const row = body.insertRow();
+    for (const [k] of cols) {
+      const cell = row.insertCell();
+      let input;
+      if (k === "state") {
+        input = document.createElement("select");
+        for (const s of ["pre", "in", "post"]) input.add(new Option(s, s));
+        input.value = g[k] ?? "pre";
+      } else {
+        input = document.createElement("input");
+        input.value = g[k] ?? "";
+        input.size = typeof g[k] === "number" || k.endsWith("score") ? 3 : 10;
+        if (k.endsWith("_team")) input.size = 5;
+      }
+      input.addEventListener("input", () => {
+        const v = input.value;
+        g[k] =
+          typeof g[k] === "number" && v !== "" && !isNaN(v) ? Number(v) : v;
+        if (k === "state") g.status = STATUS_FOR_STATE[v] ?? g.status;
+        $("djson").value = JSON.stringify(dWork, null, 2);
+      });
+      cell.append(input);
+    }
+    const act = row.insertCell();
+    const dup = document.createElement("button");
+    dup.className = "tool small";
+    dup.textContent = "copy";
+    dup.title = "Duplicate this game";
+    dup.onclick = () => {
+      const copy = structuredClone(g);
+      if (copy.event_id)
+        copy.event_id = `${copy.event_id}-emu${Date.now() % 1000}`;
+      games.splice(i + 1, 0, copy);
+      setWork(dWork);
+    };
+    const del = document.createElement("button");
+    del.className = "tool small";
+    del.textContent = "✕";
+    del.title = "Remove this game";
+    del.onclick = () => {
+      games.splice(i, 1);
+      setWork(dWork);
+    };
+    act.append(dup, del);
+  });
+  box.replaceChildren(t);
+}
+
+const STATUS_FOR_STATE = {
+  pre: "Scheduled",
+  in: "In Progress",
+  post: "Final",
+};
+
+function readJson() {
+  try {
+    dWork = JSON.parse($("djson").value);
+    $("djson").classList.remove("bad");
+    return true;
+  } catch (e) {
+    $("djson").classList.add("bad");
+    $("dinfo").textContent = `Not valid JSON: ${e.message}`;
+    return false;
+  }
+}
+
+$("djson").addEventListener("change", () => {
+  if (readJson()) renderGames();
+});
+
+$("dpath").addEventListener("change", loadPath);
+$("dpath").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") loadPath();
+  e.stopPropagation(); // typing "1", "2", "b", "p" must not press buttons
+});
+$("djson").addEventListener("keydown", (e) => e.stopPropagation());
+$("dgames").addEventListener("keydown", (e) => e.stopPropagation());
+$("dload").addEventListener("click", loadPath);
+
+$("drefresh").addEventListener("click", () => {
+  send({ t: "data_list" });
+  if (dPath) send({ t: "data_get", path: dPath });
+});
+
+$("dforce").addEventListener("click", () => {
+  if (!dPath || !readJson()) return;
+  send({
+    t: "data_force",
+    path: dPath,
+    data: dWork,
+    restart: $("drestart").checked,
+  });
+  send({ t: "data_get", path: dPath });
+});
+
+$("drelease").addEventListener("click", () => {
+  if (!dPath) return;
+  send({ t: "data_release", path: dPath, restart: $("drestart").checked });
+  send({ t: "data_get", path: dPath });
+});
+
+$("dreleaseall").addEventListener("click", () => {
+  send({ t: "data_release", path: null, restart: $("drestart").checked });
+  if (dPath) send({ t: "data_get", path: dPath });
+});
+
+$("dreal").addEventListener("click", () => {
+  const real = JSON.parse($("dreal").dataset.real || "null");
+  if (real !== null) setWork(structuredClone(real));
+});
+
+// New paths show up as the display fetches them.
+setInterval(() => send({ t: "data_list" }), 5000);

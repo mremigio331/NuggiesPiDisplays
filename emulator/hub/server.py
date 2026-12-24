@@ -22,6 +22,8 @@ from websockets.asyncio.server import serve
 from websockets.datastructures import Headers
 from websockets.http11 import Response
 
+import data  # noqa: E402  (emulator/hub/data.py)
+
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "api"))
 import constants as C  # noqa: E402  (pin numbers, same file the API uses)
@@ -210,6 +212,39 @@ def _api_post(path: str) -> str:
         return f"{path}: {e}"
 
 
+async def on_data(ws, msg) -> None:
+    """Forced-data requests from the page (see data.py)."""
+    kind = msg["t"]
+    path = data.normalize(msg.get("path"))
+    try:
+        if kind == "data_list":
+            await ws.send(json.dumps(data.listing()))
+            return
+        if kind == "data_get":
+            reply = await asyncio.to_thread(data.get, path, API)
+            await ws.send(json.dumps(reply))
+            return
+        if kind == "data_force":
+            data.force(path, msg.get("data"))
+            text = f"forced {path}"
+        elif kind == "data_release":
+            data.release(path)
+            text = f"released {path or 'all forced data'}"
+        else:
+            return
+    except Exception as e:
+        await ws.send(json.dumps({"t": "event", "text": f"{kind} failed: {e}"}))
+        return
+    log.info(text)
+    hub.broadcast({"t": "event", "text": text})
+    hub.broadcast(data.listing())
+    if msg.get("restart"):
+        # The display reads the new data on its next fetch; a restart makes
+        # that now instead of up to a minute later.
+        result = await asyncio.to_thread(_api_post, "/system/restart-display")
+        hub.broadcast({"t": "event", "text": result})
+
+
 async def handler(ws):
     hub.clients.add(ws)
     await ws.send(json.dumps({"t": "led", "rgb": hub.led}))
@@ -226,6 +261,8 @@ async def handler(ws):
             elif msg.get("t") == "restart_display":
                 text = await asyncio.to_thread(_api_post, "/system/restart-display")
                 await ws.send(json.dumps({"t": "event", "text": text}))
+            elif msg.get("t", "").startswith("data_"):
+                await on_data(ws, msg)
     finally:
         hub.clients.discard(ws)
         hub.sent_seq.pop(ws, None)

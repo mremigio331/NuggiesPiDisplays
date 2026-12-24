@@ -70,6 +70,37 @@
         <h2>Events</h2>
         <ol id="events"></ol>
       </section>
+
+      <section class="data">
+        <div class="data-head">
+          <h2>Force data</h2>
+          <input
+            id="dpath"
+            list="dpaths"
+            placeholder="/sports/nhl/scoreboard or any /api/… path"
+            aria-label="API path"
+            autocomplete="off"
+          />
+          <datalist id="dpaths"></datalist>
+          <button id="dload" class="tool">Load</button>
+          <button id="drefresh" class="tool" title="Reload the list">↻</button>
+          <label
+            ><input type="checkbox" id="drestart" checked /> Restart display
+            after a change</label
+          >
+          <button id="dreleaseall" class="tool">Release all</button>
+        </div>
+        <p id="dinfo" class="dinfo">
+          Pick something the display has fetched. Edit it, then press Force.
+        </p>
+        <div id="dgames" class="dgames hidden"></div>
+        <textarea id="djson" spellcheck="false" aria-label="JSON"></textarea>
+        <div class="data-actions">
+          <button id="dforce" class="tool primary">Force</button>
+          <button id="drelease" class="tool">Release</button>
+          <button id="dreal" class="tool">Load real data</button>
+        </div>
+      </section>
     </main>
     <script src="app.js"></script>
   </body>

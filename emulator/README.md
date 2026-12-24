@@ -43,6 +43,29 @@ Ctrl-C stops everything. Logs: `docker exec nuggies-emulator tail -f /var/log/nu
 After a shutdown, press Power to boot again. Factory reset rewrites
 `api/settings.json` in your checkout, as on the device.
 
+## Force data
+
+The **Force data** box under the panel lets you fake what the display gets
+from the API, for example a hockey score.
+
+1. Switch to the mode (say Sports, NHL) and wait for it to draw once.
+2. Type or pick a path, e.g. `/sports/nhl/scoreboard` or
+   `/api/sports/nhl/game/401146077`, and press Load. The last real answer
+   loads (fetched from the API if the display has not asked for it yet).
+3. Edit it. Scoreboards get a table (teams, scores, state, period, clock);
+   anything else is edited as JSON.
+4. Press **Force**. The display restarts and draws your data.
+5. **Release** (or **Release all**) goes back to real data.
+
+Forced data is frozen: the clock and score do not move until you change them.
+Game detail panels (goals, stats) come from `/sports/<league>/game/<id>`,
+which you can force the same way. Only the display sees forced data; the
+website still shows the real API. It lasts until the emulator stops.
+
+How: `shim/sitecustomize.py` runs in each display process. It saves every
+API answer to `/run/nuggies-emu/seen/` and returns the forced copy from
+`/run/nuggies-emu/overrides.json` when there is one.
+
 ## Not emulated
 
 WiFi and the captive portal, real systemd units, `git pull` updates, panel
