@@ -1,0 +1,1050 @@
+[
+  {
+    "id": "168",
+    "name": "Ansonia",
+    "lat": 41.344156,
+    "lon": -73.079892,
+    "lines": [
+      "6"
+    ]
+  },
+  {
+    "id": "99",
+    "name": "Appalachian Trail",
+    "lat": 41.592871,
+    "lon": -73.588032,
+    "lines": [
+      "2"
+    ]
+  },
+  {
+    "id": "24",
+    "name": "Ardsley-on-Hudson",
+    "lat": 41.026198,
+    "lon": -73.876543,
+    "lines": [
+      "1"
+    ]
+  },
+  {
+    "id": "46",
+    "name": "Beacon",
+    "lat": 41.504007,
+    "lon": -73.984528,
+    "lines": [
+      "1"
+    ]
+  },
+  {
+    "id": "170",
+    "name": "Beacon Falls",
+    "lat": 41.441752,
+    "lon": -73.06359,
+    "lines": [
+      "6"
+    ]
+  },
+  {
+    "id": "85",
+    "name": "Bedford Hills",
+    "lat": 41.237316,
+    "lon": -73.699936,
+    "lines": [
+      "2"
+    ]
+  },
+  {
+    "id": "164",
+    "name": "Bethel",
+    "lat": 41.376225,
+    "lon": -73.418171,
+    "lines": [
+      "5"
+    ]
+  },
+  {
+    "id": "57",
+    "name": "Botanical Garden",
+    "lat": 40.866555,
+    "lon": -73.883109,
+    "lines": [
+      "2"
+    ]
+  },
+  {
+    "id": "162",
+    "name": "Branchville",
+    "lat": 41.26763,
+    "lon": -73.441421,
+    "lines": [
+      "5"
+    ]
+  },
+  {
+    "id": "91",
+    "name": "Brewster",
+    "lat": 41.39447,
+    "lon": -73.619802,
+    "lines": [
+      "2"
+    ]
+  },
+  {
+    "id": "140",
+    "name": "Bridgeport",
+    "lat": 41.178677,
+    "lon": -73.187076,
+    "lines": [
+      "3",
+      "6"
+    ]
+  },
+  {
+    "id": "65",
+    "name": "Bronxville",
+    "lat": 40.93978,
+    "lon": -73.835208,
+    "lines": [
+      "2"
+    ]
+  },
+  {
+    "id": "161",
+    "name": "Cannondale",
+    "lat": 41.21662,
+    "lon": -73.426703,
+    "lines": [
+      "5"
+    ]
+  },
+  {
+    "id": "83",
+    "name": "Chappaqua",
+    "lat": 41.158015,
+    "lon": -73.774885,
+    "lines": [
+      "2"
+    ]
+  },
+  {
+    "id": "43",
+    "name": "Cold Spring",
+    "lat": 41.415283,
+    "lon": -73.95809,
+    "lines": [
+      "1"
+    ]
+  },
+  {
+    "id": "37",
+    "name": "Cortlandt",
+    "lat": 41.246259,
+    "lon": -73.921884,
+    "lines": [
+      "1"
+    ]
+  },
+  {
+    "id": "118",
+    "name": "Cos Cob",
+    "lat": 41.030171,
+    "lon": -73.598306,
+    "lines": [
+      "3",
+      "4"
+    ]
+  },
+  {
+    "id": "68",
+    "name": "Crestwood",
+    "lat": 40.958997,
+    "lon": -73.820564,
+    "lines": [
+      "2"
+    ]
+  },
+  {
+    "id": "90",
+    "name": "Croton Falls",
+    "lat": 41.347722,
+    "lon": -73.662269,
+    "lines": [
+      "2"
+    ]
+  },
+  {
+    "id": "33",
+    "name": "Croton-Harmon",
+    "lat": 41.189903,
+    "lon": -73.882394,
+    "lines": [
+      "1"
+    ]
+  },
+  {
+    "id": "165",
+    "name": "Danbury",
+    "lat": 41.396146,
+    "lon": -73.44879,
+    "lines": [
+      "5"
+    ]
+  },
+  {
+    "id": "128",
+    "name": "Darien",
+    "lat": 41.076913,
+    "lon": -73.472966,
+    "lines": [
+      "3",
+      "5"
+    ]
+  },
+  {
+    "id": "167",
+    "name": "Derby-Shelton",
+    "lat": 41.319718,
+    "lon": -73.083548,
+    "lines": [
+      "6"
+    ]
+  },
+  {
+    "id": "23",
+    "name": "Dobbs Ferry",
+    "lat": 41.012459,
+    "lon": -73.87949,
+    "lines": [
+      "1"
+    ]
+  },
+  {
+    "id": "101",
+    "name": "Dover Plains",
+    "lat": 41.740401,
+    "lon": -73.576502,
+    "lines": [
+      "2"
+    ]
+  },
+  {
+    "id": "133",
+    "name": "East Norwalk",
+    "lat": 41.103996,
+    "lon": -73.404588,
+    "lines": [
+      "3"
+    ]
+  },
+  {
+    "id": "138",
+    "name": "Fairfield",
+    "lat": 41.143077,
+    "lon": -73.257742,
+    "lines": [
+      "3"
+    ]
+  },
+  {
+    "id": "188",
+    "name": "Fairfield-Black Rock",
+    "lat": 41.161,
+    "lon": -73.234336,
+    "lines": [
+      "3"
+    ]
+  },
+  {
+    "id": "64",
+    "name": "Fleetwood",
+    "lat": 40.92699,
+    "lon": -73.83948,
+    "lines": [
+      "2"
+    ]
+  },
+  {
+    "id": "56",
+    "name": "Fordham",
+    "lat": 40.8615,
+    "lon": -73.89058,
+    "lines": [
+      "2",
+      "3",
+      "4"
+    ]
+  },
+  {
+    "id": "42",
+    "name": "Garrison",
+    "lat": 41.38178,
+    "lon": -73.947202,
+    "lines": [
+      "1"
+    ]
+  },
+  {
+    "id": "153",
+    "name": "Glenbrook",
+    "lat": 41.070547,
+    "lon": -73.520021,
+    "lines": [
+      "4"
+    ]
+  },
+  {
+    "id": "19",
+    "name": "Glenwood",
+    "lat": 40.950496,
+    "lon": -73.899062,
+    "lines": [
+      "1"
+    ]
+  },
+  {
+    "id": "88",
+    "name": "Goldens Bridge",
+    "lat": 41.294338,
+    "lon": -73.677655,
+    "lines": [
+      "2"
+    ]
+  },
+  {
+    "id": "1",
+    "name": "Grand Central",
+    "lat": 40.752998,
+    "lon": -73.977056,
+    "lines": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5"
+    ]
+  },
+  {
+    "id": "136",
+    "name": "Green's Farms",
+    "lat": 41.122265,
+    "lon": -73.315408,
+    "lines": [
+      "3"
+    ]
+  },
+  {
+    "id": "116",
+    "name": "Greenwich",
+    "lat": 41.021277,
+    "lon": -73.624621,
+    "lines": [
+      "3",
+      "4",
+      "5"
+    ]
+  },
+  {
+    "id": "20",
+    "name": "Greystone",
+    "lat": 40.972705,
+    "lon": -73.889069,
+    "lines": [
+      "1"
+    ]
+  },
+  {
+    "id": "100",
+    "name": "Harlem Valley-Wingdale",
+    "lat": 41.637525,
+    "lon": -73.57145,
+    "lines": [
+      "2"
+    ]
+  },
+  {
+    "id": "4",
+    "name": "Harlem-125 St",
+    "lat": 40.805157,
+    "lon": -73.939149,
+    "lines": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5"
+    ]
+  },
+  {
+    "id": "112",
+    "name": "Harrison",
+    "lat": 40.969432,
+    "lon": -73.712964,
+    "lines": [
+      "3",
+      "4"
+    ]
+  },
+  {
+    "id": "72",
+    "name": "Hartsdale",
+    "lat": 41.010333,
+    "lon": -73.796407,
+    "lines": [
+      "2"
+    ]
+  },
+  {
+    "id": "22",
+    "name": "Hastings-on-Hudson",
+    "lat": 40.994109,
+    "lon": -73.884512,
+    "lines": [
+      "1"
+    ]
+  },
+  {
+    "id": "80",
+    "name": "Hawthorne",
+    "lat": 41.108581,
+    "lon": -73.79625,
+    "lines": [
+      "2"
+    ]
+  },
+  {
+    "id": "184",
+    "name": "Highbridge Yard",
+    "lat": 40.8359,
+    "lon": -73.9315,
+    "lines": [
+      "1"
+    ]
+  },
+  {
+    "id": "25",
+    "name": "Irvington",
+    "lat": 41.039993,
+    "lon": -73.873083,
+    "lines": [
+      "1"
+    ]
+  },
+  {
+    "id": "86",
+    "name": "Katonah",
+    "lat": 41.259552,
+    "lon": -73.684155,
+    "lines": [
+      "2"
+    ]
+  },
+  {
+    "id": "110",
+    "name": "Larchmont",
+    "lat": 40.933394,
+    "lon": -73.759792,
+    "lines": [
+      "3",
+      "4"
+    ]
+  },
+  {
+    "id": "17",
+    "name": "Ludlow",
+    "lat": 40.924972,
+    "lon": -73.904612,
+    "lines": [
+      "1"
+    ]
+  },
+  {
+    "id": "111",
+    "name": "Mamaroneck",
+    "lat": 40.954061,
+    "lon": -73.736125,
+    "lines": [
+      "3",
+      "4"
+    ]
+  },
+  {
+    "id": "40",
+    "name": "Manitou",
+    "lat": 41.332601,
+    "lon": -73.970426,
+    "lines": [
+      "1"
+    ]
+  },
+  {
+    "id": "11",
+    "name": "Marble Hill",
+    "lat": 40.874333,
+    "lon": -73.910941,
+    "lines": [
+      "1"
+    ]
+  },
+  {
+    "id": "54",
+    "name": "Melrose",
+    "lat": 40.825761,
+    "lon": -73.915231,
+    "lines": [
+      "2"
+    ]
+  },
+  {
+    "id": "158",
+    "name": "Merritt 7",
+    "lat": 41.146618,
+    "lon": -73.427859,
+    "lines": [
+      "5"
+    ]
+  },
+  {
+    "id": "145",
+    "name": "Milford",
+    "lat": 41.223231,
+    "lon": -73.057647,
+    "lines": [
+      "3"
+    ]
+  },
+  {
+    "id": "9",
+    "name": "Morris Heights",
+    "lat": 40.854252,
+    "lon": -73.919583,
+    "lines": [
+      "1"
+    ]
+  },
+  {
+    "id": "84",
+    "name": "Mt Kisco",
+    "lat": 41.208242,
+    "lon": -73.729778,
+    "lines": [
+      "2"
+    ]
+  },
+  {
+    "id": "79",
+    "name": "Mt Pleasant",
+    "lat": 41.095877,
+    "lon": -73.793822,
+    "lines": [
+      "2"
+    ]
+  },
+  {
+    "id": "105",
+    "name": "Mt Vernon East",
+    "lat": 40.912161,
+    "lon": -73.832185,
+    "lines": [
+      "3",
+      "4"
+    ]
+  },
+  {
+    "id": "62",
+    "name": "Mt Vernon West",
+    "lat": 40.912142,
+    "lon": -73.851129,
+    "lines": [
+      "2"
+    ]
+  },
+  {
+    "id": "171",
+    "name": "Naugatuck",
+    "lat": 41.494204,
+    "lon": -73.052655,
+    "lines": [
+      "6"
+    ]
+  },
+  {
+    "id": "157",
+    "name": "New Canaan",
+    "lat": 41.146305,
+    "lon": -73.495626,
+    "lines": [
+      "4"
+    ]
+  },
+  {
+    "id": "49",
+    "name": "New Hamburg",
+    "lat": 41.587448,
+    "lon": -73.947226,
+    "lines": [
+      "1"
+    ]
+  },
+  {
+    "id": "149",
+    "name": "New Haven",
+    "lat": 41.296501,
+    "lon": -72.92829,
+    "lines": [
+      "3"
+    ]
+  },
+  {
+    "id": "151",
+    "name": "New Haven-State St",
+    "lat": 41.304979,
+    "lon": -72.921747,
+    "lines": [
+      "3"
+    ]
+  },
+  {
+    "id": "108",
+    "name": "New Rochelle",
+    "lat": 40.911605,
+    "lon": -73.783807,
+    "lines": [
+      "3",
+      "4"
+    ]
+  },
+  {
+    "id": "127",
+    "name": "Noroton Heights",
+    "lat": 41.069041,
+    "lon": -73.49788,
+    "lines": [
+      "3",
+      "5"
+    ]
+  },
+  {
+    "id": "76",
+    "name": "North White Plains",
+    "lat": 41.049806,
+    "lon": -73.773142,
+    "lines": [
+      "2"
+    ]
+  },
+  {
+    "id": "121",
+    "name": "Old Greenwich",
+    "lat": 41.033817,
+    "lon": -73.565859,
+    "lines": [
+      "3",
+      "4"
+    ]
+  },
+  {
+    "id": "31",
+    "name": "Ossining",
+    "lat": 41.157663,
+    "lon": -73.869281,
+    "lines": [
+      "1"
+    ]
+  },
+  {
+    "id": "97",
+    "name": "Patterson",
+    "lat": 41.511827,
+    "lon": -73.604584,
+    "lines": [
+      "2"
+    ]
+  },
+  {
+    "id": "98",
+    "name": "Pawling",
+    "lat": 41.564205,
+    "lon": -73.600524,
+    "lines": [
+      "2"
+    ]
+  },
+  {
+    "id": "39",
+    "name": "Peekskill",
+    "lat": 41.285962,
+    "lon": -73.93042,
+    "lines": [
+      "1"
+    ]
+  },
+  {
+    "id": "106",
+    "name": "Pelham",
+    "lat": 40.910321,
+    "lon": -73.810242,
+    "lines": [
+      "3",
+      "4"
+    ]
+  },
+  {
+    "id": "29",
+    "name": "Philipse Manor",
+    "lat": 41.09492,
+    "lon": -73.869755,
+    "lines": [
+      "1"
+    ]
+  },
+  {
+    "id": "81",
+    "name": "Pleasantville",
+    "lat": 41.135222,
+    "lon": -73.792661,
+    "lines": [
+      "2"
+    ]
+  },
+  {
+    "id": "115",
+    "name": "Port Chester",
+    "lat": 41.000732,
+    "lon": -73.6647,
+    "lines": [
+      "3",
+      "4"
+    ]
+  },
+  {
+    "id": "51",
+    "name": "Poughkeepsie",
+    "lat": 41.705839,
+    "lon": -73.937946,
+    "lines": [
+      "1"
+    ]
+  },
+  {
+    "id": "89",
+    "name": "Purdy's",
+    "lat": 41.325775,
+    "lon": -73.659061,
+    "lines": [
+      "2"
+    ]
+  },
+  {
+    "id": "163",
+    "name": "Redding",
+    "lat": 41.325684,
+    "lon": -73.4338,
+    "lines": [
+      "5"
+    ]
+  },
+  {
+    "id": "16",
+    "name": "Riverdale",
+    "lat": 40.903981,
+    "lon": -73.914126,
+    "lines": [
+      "1"
+    ]
+  },
+  {
+    "id": "120",
+    "name": "Riverside",
+    "lat": 41.031682,
+    "lon": -73.588173,
+    "lines": [
+      "3",
+      "4"
+    ]
+  },
+  {
+    "id": "129",
+    "name": "Rowayton",
+    "lat": 41.077456,
+    "lon": -73.445527,
+    "lines": [
+      "3",
+      "5"
+    ]
+  },
+  {
+    "id": "114",
+    "name": "Rye",
+    "lat": 40.985922,
+    "lon": -73.682553,
+    "lines": [
+      "3",
+      "4"
+    ]
+  },
+  {
+    "id": "30",
+    "name": "Scarborough",
+    "lat": 41.135763,
+    "lon": -73.866163,
+    "lines": [
+      "1"
+    ]
+  },
+  {
+    "id": "71",
+    "name": "Scarsdale",
+    "lat": 40.989168,
+    "lon": -73.808634,
+    "lines": [
+      "2"
+    ]
+  },
+  {
+    "id": "169",
+    "name": "Seymour",
+    "lat": 41.395139,
+    "lon": -73.072499,
+    "lines": [
+      "6"
+    ]
+  },
+  {
+    "id": "131",
+    "name": "South Norwalk",
+    "lat": 41.09673,
+    "lon": -73.421132,
+    "lines": [
+      "3",
+      "5"
+    ]
+  },
+  {
+    "id": "94",
+    "name": "Southeast",
+    "lat": 41.413203,
+    "lon": -73.623787,
+    "lines": [
+      "2"
+    ]
+  },
+  {
+    "id": "137",
+    "name": "Southport",
+    "lat": 41.134844,
+    "lon": -73.28897,
+    "lines": [
+      "3"
+    ]
+  },
+  {
+    "id": "154",
+    "name": "Springdale",
+    "lat": 41.08876,
+    "lon": -73.517828,
+    "lines": [
+      "4"
+    ]
+  },
+  {
+    "id": "651",
+    "name": "Springdale MW Facility",
+    "lat": 41.082147,
+    "lon": -73.519675,
+    "lines": [
+      "4"
+    ]
+  },
+  {
+    "id": "14",
+    "name": "Spuyten Duyvil",
+    "lat": 40.878245,
+    "lon": -73.921455,
+    "lines": [
+      "1"
+    ]
+  },
+  {
+    "id": "124",
+    "name": "Stamford",
+    "lat": 41.046611,
+    "lon": -73.542846,
+    "lines": [
+      "3",
+      "4",
+      "5"
+    ]
+  },
+  {
+    "id": "143",
+    "name": "Stratford",
+    "lat": 41.194255,
+    "lon": -73.131532,
+    "lines": [
+      "3",
+      "6"
+    ]
+  },
+  {
+    "id": "155",
+    "name": "Talmadge Hill",
+    "lat": 41.116012,
+    "lon": -73.498149,
+    "lines": [
+      "4"
+    ]
+  },
+  {
+    "id": "27",
+    "name": "Tarrytown",
+    "lat": 41.076473,
+    "lon": -73.864563,
+    "lines": [
+      "1"
+    ]
+  },
+  {
+    "id": "176",
+    "name": "Tenmile River",
+    "lat": 41.779938,
+    "lon": -73.558204,
+    "lines": [
+      "2"
+    ]
+  },
+  {
+    "id": "55",
+    "name": "Tremont",
+    "lat": 40.847301,
+    "lon": -73.89955,
+    "lines": [
+      "2"
+    ]
+  },
+  {
+    "id": "66",
+    "name": "Tuckahoe",
+    "lat": 40.949393,
+    "lon": -73.830166,
+    "lines": [
+      "2"
+    ]
+  },
+  {
+    "id": "10",
+    "name": "University Heights",
+    "lat": 40.862248,
+    "lon": -73.91312,
+    "lines": [
+      "1"
+    ]
+  },
+  {
+    "id": "78",
+    "name": "Valhalla",
+    "lat": 41.072819,
+    "lon": -73.772599,
+    "lines": [
+      "2"
+    ]
+  },
+  {
+    "id": "61",
+    "name": "Wakefield",
+    "lat": 40.905936,
+    "lon": -73.85568,
+    "lines": [
+      "2"
+    ]
+  },
+  {
+    "id": "177",
+    "name": "Wassaic",
+    "lat": 41.814722,
+    "lon": -73.562197,
+    "lines": [
+      "2"
+    ]
+  },
+  {
+    "id": "172",
+    "name": "Waterbury",
+    "lat": 41.552728,
+    "lon": -73.046126,
+    "lines": [
+      "6"
+    ]
+  },
+  {
+    "id": "190",
+    "name": "West Haven",
+    "lat": 41.27142,
+    "lon": -72.963488,
+    "lines": [
+      "3"
+    ]
+  },
+  {
+    "id": "134",
+    "name": "Westport",
+    "lat": 41.118928,
+    "lon": -73.371413,
+    "lines": [
+      "3"
+    ]
+  },
+  {
+    "id": "74",
+    "name": "White Plains",
+    "lat": 41.032589,
+    "lon": -73.775208,
+    "lines": [
+      "2"
+    ]
+  },
+  {
+    "id": "58",
+    "name": "Williams Bridge",
+    "lat": 40.878569,
+    "lon": -73.871064,
+    "lines": [
+      "2"
+    ]
+  },
+  {
+    "id": "160",
+    "name": "Wilton",
+    "lat": 41.196202,
+    "lon": -73.432434,
+    "lines": [
+      "5"
+    ]
+  },
+  {
+    "id": "59",
+    "name": "Woodlawn",
+    "lat": 40.895361,
+    "lon": -73.862916,
+    "lines": [
+      "2"
+    ]
+  },
+  {
+    "id": "622",
+    "name": "Yankees-E 153 St",
+    "lat": 40.8253,
+    "lon": -73.9299,
+    "lines": [
+      "1"
+    ]
+  },
+  {
+    "id": "18",
+    "name": "Yonkers",
+    "lat": 40.935795,
+    "lon": -73.902668,
+    "lines": [
+      "1"
+    ]
+  }
+]

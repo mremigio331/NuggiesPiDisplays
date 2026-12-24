@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import SwitchDisplayButton from "../../components/shared/SwitchDisplayButton";
 import LoadingSpinner from "../../components/shared/LoadingSpinner";
 import AgencyPicker from "../../components/transit/AgencyPicker";
+import MetroNorthView from "../../components/transit/MetroNorthView";
 import FerryView from "../../components/transit/FerryView";
 import SoundTransitView from "../../components/transit/SoundTransitView";
 import { useTransitSettings } from "../../hooks/useTransit";
@@ -55,7 +56,9 @@ export default function Transit() {
       ) : (
         <>
           <AgencyPicker agency={agency} />
-          {agency === "ferry" ? (
+          {agency === "metronorth" ? (
+            <MetroNorthView north={data.metronorth} />
+          ) : agency === "ferry" ? (
             <FerryView ferry={data.ferry} />
           ) : agency === "soundtransit" ? (
             <SoundTransitView sound={data.soundtransit} />

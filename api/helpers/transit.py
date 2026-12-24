@@ -2,7 +2,8 @@
 
 settings.json:
     "transit": {
-        "agency": "mta" | "soundtransit" | "ferry",
+        "agency": "mta" | "metronorth" | "soundtransit" | "ferry",
+        "metronorth": {...},     # helpers/metronorth.py
         "soundtransit": {...},   # helpers/soundtransit.py
         "ferry": {...}           # helpers/ferries.py
     }
@@ -13,10 +14,11 @@ API keys live in settings.json only, and public_view() never returns them.
 """
 
 from helpers import ferries
+from helpers import metronorth
 from helpers import soundtransit
 from helpers.config import read_settings, write_settings
 
-AGENCIES = ("mta", "soundtransit", "ferry")
+AGENCIES = ("mta", "metronorth", "soundtransit", "ferry")
 
 
 def normalize_transit(raw) -> dict:
@@ -24,6 +26,7 @@ def normalize_transit(raw) -> dict:
     agency = raw.get("agency")
     return {
         "agency": agency if agency in AGENCIES else "mta",
+        "metronorth": metronorth.normalize_metronorth(raw.get("metronorth")),
         "soundtransit": soundtransit.normalize_soundtransit(raw.get("soundtransit")),
         "ferry": ferries.normalize_ferry(raw.get("ferry")),
     }
@@ -43,6 +46,7 @@ def public_view(transit: dict) -> dict:
     """What the website and display see. Keys are replaced by has_key."""
     return {
         "agency": transit["agency"],
+        "metronorth": metronorth.public_metronorth(transit["metronorth"]),
         "soundtransit": soundtransit.public_soundtransit(transit["soundtransit"]),
         "ferry": ferries.public_ferry(transit["ferry"]),
     }
@@ -50,17 +54,19 @@ def public_view(transit: dict) -> dict:
 
 AGENCY_LABELS = {
     "mta": "NYC Subway",
+    "metronorth": "Metro-North",
     "ferry": "WA Ferries",
     "soundtransit": "Sound Transit",
 }
 
 
 def agency_options() -> list:
-    """Agencies a cycle or schedule can pick: NYC Subway always, the others
-    only once their key is saved (there is nothing to show without one)."""
+    """Agencies a cycle or schedule can pick: NYC Subway and Metro-North
+    always, the others once their key is saved."""
     transit = read_transit()
     keys = {
         "mta": True,
+        "metronorth": True,
         "ferry": bool(transit["ferry"]["access_code"]),
         "soundtransit": bool(transit["soundtransit"]["api_key"]),
     }

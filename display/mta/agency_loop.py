@@ -1,4 +1,4 @@
-"""Render loops for the Sound Transit and ferry agencies.
+"""Render loops for the Metro-North, Sound Transit and ferry agencies.
 
 They run inside the Transit ("mta") display process. main.py picks the loop
 from the saved agency at start, and the API restarts the display when the
@@ -6,6 +6,7 @@ agency changes, so these loops never need to hand the panel back.
 """
 
 import logging
+import random
 import time
 
 import api_client
@@ -14,6 +15,7 @@ import overlay as overlay_mod
 # Imported at load time, before the matrix starts: rgbmatrix drops root
 # privileges on init, and after that /home/pi may not be readable.
 import ferry_renderer
+import metronorth_renderer
 import soundtransit_renderer
 
 logger = logging.getLogger(__name__)
@@ -137,5 +139,67 @@ def run_soundtransit(matrix, canvas) -> None:
 
         pair = trains[:2] if show_first else trains[2:4]
         soundtransit_renderer.render(canvas, data, pair, step)
+        canvas = matrix.SwapOnVSync(canvas)
+        time.sleep(FRAME_S)
+
+
+def run_metronorth(matrix, canvas) -> None:
+    logger.info("Metro-North display starting")
+    fetch_s = 30
+    idx = 0
+    train_until = 0.0
+    data = None
+    step = tick = 0
+    cycle, cycle_s, stations, current = False, 60, [], ""
+    last_fetch = last_settings = 0.0
+    last_cycle = last_step = time.time()
+
+    while True:
+        now = time.time()
+        if overlay_mod.active(canvas):
+            canvas = matrix.SwapOnVSync(canvas)
+            time.sleep(0.25)
+            continue
+
+        if now - last_settings >= SETTINGS_INTERVAL:
+            last_settings = now
+            cfg = api_client.get_transit_settings()
+            if cfg:
+                north = cfg.get("metronorth", {})
+                cycle = bool(north.get("cycle"))
+                cycle_s = _cycle_seconds(north, 60)
+                stations = list(north.get("enabled", []))
+                if north.get("current_station", "") != current:
+                    current = north.get("current_station", "")
+                    last_fetch, last_cycle, step = 0.0, now, 0
+                    idx, train_until = 0, 0.0
+
+        if cycle and len(stations) > 1 and now - last_cycle >= cycle_s:
+            last_cycle = now
+            # Random, like the subway: any enabled station but the current one.
+            nxt = random.choice([s for s in stations if s != current] or stations)
+            if nxt != current and api_client.set_metronorth_station(nxt):
+                current, last_fetch, step = nxt, 0.0, 0
+                idx, train_until = 0, 0.0
+
+        ok = data is not None and data.get("status") == "ok"
+        if now - last_fetch >= (fetch_s if ok else RETRY_INTERVAL):
+            last_fetch = now
+            data = api_client.get_metronorth_next() or {"status": "unreachable"}
+
+        # One train at a time. A train stays up until its time is over, which
+        # is longer when its destination has to slide; then the next one.
+        trains = (data or {}).get("trains") or []
+        if trains and now >= train_until:
+            idx = (idx + 1) % len(trains) if train_until else 0
+            step = 0
+            train_until = now + metronorth_renderer.train_seconds(
+                trains[idx], SCROLL_STEP_S
+            )
+        train = trains[idx % len(trains)] if trains else None
+        if now - last_step >= SCROLL_STEP_S:
+            last_step, step, tick = now, step + 1, tick + 1
+
+        metronorth_renderer.render(canvas, data, train, step, tick)
         canvas = matrix.SwapOnVSync(canvas)
         time.sleep(FRAME_S)

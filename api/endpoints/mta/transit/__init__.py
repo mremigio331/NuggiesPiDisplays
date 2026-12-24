@@ -13,6 +13,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from helpers import ferries
+from helpers import metronorth as mn
 from helpers import soundtransit as st
 from helpers.config import read_settings
 from helpers.transit import AGENCIES, public_view, read_transit, save_transit
@@ -75,6 +76,93 @@ def update_agency(body: AgencyUpdate):
     if changed:
         _restart_if_showing()
     return JSONResponse(public_view(read_transit()))
+
+
+# ── Metro-North ─────────────────────────────────────────────────────────────
+
+
+@router.get("/metronorth/stations")
+async def metronorth_stations():
+    """Every Metro-North station with its lines, for the website picker."""
+    return JSONResponse(mn.station_list())
+
+
+@router.get("/metronorth/lines")
+async def metronorth_lines():
+    """Each line's path, for the website map."""
+    return JSONResponse(mn.line_paths())
+
+
+class MetroNorthUpdate(BaseModel):
+    cycle: Optional[bool] = None
+    cycle_time: Optional[str] = None
+
+
+@router.put("/metronorth/settings")
+def update_metronorth(body: MetroNorthUpdate):
+    transit = read_transit()
+    north = transit["metronorth"]
+    if body.cycle is not None:
+        north["cycle"] = body.cycle
+    if body.cycle_time is not None:
+        north["cycle_time"] = _positive_int_str(body.cycle_time, "cycle_time")
+    save_transit(transit)
+    return JSONResponse(public_view(read_transit()))
+
+
+class MetroNorthEnabled(BaseModel):
+    station_id: str
+    enabled: bool
+
+
+@router.put("/metronorth/enabled")
+def set_metronorth_enabled(body: MetroNorthEnabled):
+    """Turn one station on or off for random cycling, like the subway."""
+    if body.station_id not in mn.stations():
+        raise HTTPException(404, "Unknown station")
+    transit = read_transit()
+    off = [s for s in transit["metronorth"]["disabled"] if s != body.station_id]
+    if not body.enabled:
+        off.append(body.station_id)
+    transit["metronorth"]["disabled"] = off
+    save_transit(transit)
+    return JSONResponse(public_view(read_transit()))
+
+
+class MetroNorthCurrent(BaseModel):
+    station_id: str
+
+
+@router.put("/metronorth/current")
+def set_metronorth_current(body: MetroNorthCurrent):
+    if body.station_id not in mn.stations():
+        raise HTTPException(404, "Unknown station")
+    transit = read_transit()
+    transit["metronorth"]["current_station"] = body.station_id
+    save_transit(transit)
+    return JSONResponse(public_view(read_transit()))
+
+
+@router.get("/metronorth/next")
+def metronorth_next():
+    """Always 200. `status` is ok | no_station | unreachable."""
+    north = read_transit()["metronorth"]
+    sid = north["current_station"]
+    payload = {
+        "status": "ok",
+        "station_id": sid,
+        "station_name": mn.station_name(sid) if sid else "",
+        "trains": [],
+        "timestamp": datetime.now().isoformat(),
+    }
+    if not sid:
+        payload["status"] = "no_station"
+    else:
+        try:
+            payload["trains"] = mn.next_departures(sid)
+        except mn.MetroNorthError as e:
+            payload["status"] = e.status
+    return JSONResponse(payload)
 
 
 # ── Sound Transit ───────────────────────────────────────────────────────────

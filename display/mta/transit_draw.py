@@ -62,8 +62,29 @@ def fit(s: str, width_px: int, big: bool = False) -> str:
     return s[: max(0, width_px // char_w(big))]
 
 
+def scroll_steps(
+    s: str,
+    width_px: int,
+    big: bool = False,
+    pause_start: int = PAUSE_START,
+    pause_end: int = PAUSE_END,
+) -> int:
+    """Steps for one full hold-slide-hold pass, or 0 when the text fits."""
+    over = text_w(s, big) - width_px
+    return pause_start + over + pause_end if over > 0 else 0
+
+
 def scroll_text(
-    canvas, x: int, y: int, rgb, s: str, width_px: int, step: int, big: bool = False
+    canvas,
+    x: int,
+    y: int,
+    rgb,
+    s: str,
+    width_px: int,
+    step: int,
+    big: bool = False,
+    pause_start: int = PAUSE_START,
+    pause_end: int = PAUSE_END,
 ) -> None:
     """Hold, slide left to show the end, hold, repeat. Anything drawn past
     x + width_px must be covered by the caller (draw this first)."""
@@ -71,11 +92,11 @@ def scroll_text(
     if over <= 0:
         text(canvas, x, y, rgb, s, big)
         return
-    pos = step % (PAUSE_START + over + PAUSE_END)
-    if pos < PAUSE_START:
+    pos = step % (pause_start + over + pause_end)
+    if pos < pause_start:
         dx = 0
-    elif pos < PAUSE_START + over:
-        dx = pos - PAUSE_START
+    elif pos < pause_start + over:
+        dx = pos - pause_start
     else:
         dx = over
     text(canvas, x - dx, y, rgb, s, big)

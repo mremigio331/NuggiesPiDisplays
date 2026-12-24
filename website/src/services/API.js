@@ -113,6 +113,15 @@ export const updateMTAConfig = (key, value) => handle(api.put("/mta/configs", { 
 export const getTransitSettings = () => handle(api.get("/mta/transit/settings"));
 export const updateTransitAgency = (agency) => handle(api.put("/mta/transit/settings", { agency }));
 
+export const getMetroNorthLines = () => handle(api.get("/mta/transit/metronorth/lines"));
+export const getMetroNorthStations = () => handle(api.get("/mta/transit/metronorth/stations"));
+export const updateMetroNorthSettings = (body) =>
+  handle(api.put("/mta/transit/metronorth/settings", body));
+export const setMetroNorthEnabled = (station_id, enabled) =>
+  handle(api.put("/mta/transit/metronorth/enabled", { station_id, enabled }));
+export const setMetroNorthCurrent = (station_id) =>
+  handle(api.put("/mta/transit/metronorth/current", { station_id }));
+export const getMetroNorthNext = () => handle(api.get("/mta/transit/metronorth/next"));
 export const updateSoundTransitSettings = (body) =>
   handle(api.put("/mta/transit/soundtransit/settings", body));
 export const testSoundTransitKey = () => handle(api.post("/mta/transit/soundtransit/test"));

@@ -5,6 +5,7 @@ import {
   getFerryTerminals,
   getFerrySailings,
   getSoundTransitNext,
+  getMetroNorthNext,
 } from "../services/API";
 
 export const TRANSIT_KEY = ["transitSettings"];
@@ -52,6 +53,15 @@ export function useSoundTransitNext(enabled) {
     queryKey: ["soundTransitNext"],
     queryFn: getSoundTransitNext,
     enabled,
+    refetchInterval: 30000,
+    staleTime: 25000,
+  });
+}
+
+export function useMetroNorthNext() {
+  return useQuery({
+    queryKey: ["metroNorthNext"],
+    queryFn: getMetroNorthNext,
     refetchInterval: 30000,
     staleTime: 25000,
   });

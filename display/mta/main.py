@@ -142,6 +142,8 @@ def run():
     logger.info(f"Transit agency: {agency}")
     if agency == "ferry":
         agency_loop.run_ferry(matrix, canvas)
+    elif agency == "metronorth":
+        agency_loop.run_metronorth(matrix, canvas)
     elif agency == "soundtransit":
         agency_loop.run_soundtransit(matrix, canvas)
     else:
