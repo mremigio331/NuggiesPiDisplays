@@ -241,6 +241,83 @@ def read_baby_settings() -> dict:
 def save_baby_settings(changes: dict) -> dict:
     """Save only the keys given; the rest keep their saved values."""
     settings = read_settings()
-    settings["baby"] = {**read_baby_settings(), **changes}
+    raw = settings.get("baby") if isinstance(settings.get("baby"), dict) else {}
+    keep = {k: raw[k] for k in ("alert_ack", "alert_woke") if k in raw}
+    settings["baby"] = {**keep, **read_baby_settings(), **changes}
     write_settings(settings)
     return read_baby_settings()
+
+
+# ── Feed alert takeover ─────────────────────────────────────────────────────
+#
+# Like a done timer, an overdue feed takes over the LED panel until someone
+# acknowledges it: a Button 1/2 tap, "Got it" on the website, or logging a
+# feed. The acknowledgement is for that one feed (by id), so the next overdue
+# feed alerts again. Settings keep it under baby.alert_ack (feed id) and
+# baby.alert_woke (feed id the display was last woken for).
+
+
+def _last_feed() -> dict | None:
+    with FileLock(_LOCK):
+        events = _read()
+    feeds = [e for e in events if e["type"] == "feed"]
+    return max(feeds, key=lambda e: e["at"]) if feeds else None
+
+
+def overdue_feed(settings: dict | None = None) -> dict | None:
+    """The last feed when it is older than the alert time, else None."""
+    settings = settings if settings is not None else read_settings()
+    raw = settings.get("baby") if isinstance(settings.get("baby"), dict) else {}
+    limit = read_baby_settings()["feed_alert_seconds"]
+    if not limit:
+        return None
+    last = _last_feed()
+    if not last:
+        return None
+    if (now() - _parse(last["at"])).total_seconds() <= limit:
+        return None
+    return {**last, "acked": raw.get("alert_ack") == last["id"], "limit": limit}
+
+
+def feed_overlay(settings: dict | None = None) -> dict | None:
+    """Full-screen overlay for an overdue feed that nobody acknowledged."""
+    feed = overdue_feed(settings)
+    if not feed or feed["acked"]:
+        return None
+    return {
+        "kind": "feed",
+        "last_at": _parse(feed["at"]).timestamp(),
+        "ounces": feed.get("ounces"),
+        "limit": feed["limit"],
+    }
+
+
+def _set_baby_key(key: str, value) -> None:
+    settings = read_settings()
+    baby = settings.get("baby") if isinstance(settings.get("baby"), dict) else {}
+    baby[key] = value
+    settings["baby"] = baby
+    write_settings(settings)
+
+
+def ack_feed_alert() -> bool:
+    """Acknowledge the current overdue feed. False when nothing was showing."""
+    overlay_feed = overdue_feed()
+    if not overlay_feed or overlay_feed["acked"]:
+        return False
+    _set_baby_key("alert_ack", overlay_feed["id"])
+    logger.info("Feed alert acknowledged")
+    return True
+
+
+def feed_alert_due_to_wake() -> bool:
+    """True once per overdue feed: the moment to turn the display on for it."""
+    settings = read_settings()
+    feed = overdue_feed(settings)
+    if not feed or feed["acked"]:
+        return False
+    baby = settings.get("baby") if isinstance(settings.get("baby"), dict) else {}
+    if baby.get("alert_woke") == feed["id"]:
+        return False
+    _set_baby_key("alert_woke", feed["id"])
+    return True

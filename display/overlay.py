@@ -10,6 +10,8 @@ Overlay dicts (written by the API button handler / display-overlay endpoint):
     {"kind": "reset_running"}                    -> "FACTORY" + "RESET"
     {"kind": "timer", "label": str,              -> "TIME'S UP" + label + time
      "ended_at": epoch, "count": N}                 since it ended, blinking border
+    {"kind": "feed", "last_at": epoch,           -> "FEED TIME" + time since the
+     "ounces": float|None, "limit": s}              last feed, blinking border
 
 Returns True when it rendered an overlay (caller should swap + skip its own
 rendering), False when there is no overlay (caller renders normally).
@@ -144,7 +146,45 @@ def _render_timer(canvas, overlay) -> None:
             _draw_center(canvas, lines[1], 23, white, big=False)
 
     if isinstance(ended_at, (int, float)):
-        _draw_center(canvas, _since(now - ended_at), 29, _color(150, 150, 150), big=False)
+        _draw_center(
+            canvas, _since(now - ended_at), 29, _color(150, 150, 150), big=False
+        )
+
+
+def _render_feed(canvas, overlay) -> None:
+    """Overdue feed: blinking red border, "FEED TIME", how long since it."""
+    import time as _t
+    from datetime import datetime
+
+    now = _t.time()
+    if int(now * 2) % 2 == 0:
+        for x in range(MATRIX_W):
+            canvas.SetPixel(x, 0, 230, 30, 30)
+            canvas.SetPixel(x, MATRIX_H - 1, 230, 30, 30)
+        for y in range(MATRIX_H):
+            canvas.SetPixel(0, y, 230, 30, 30)
+            canvas.SetPixel(MATRIX_W - 1, y, 230, 30, 30)
+    _draw_center(canvas, "FEED TIME", 8, _color(240, 160, 0), big=False)
+    last_at = overlay.get("last_at")
+    if isinstance(last_at, (int, float)):
+        s = max(0, int(now - last_at))
+        h, m = divmod(s // 60, 60)
+        _draw_center(
+            canvas,
+            f"{h}h{m:02d}m" if h else f"{m}m",
+            19,
+            _color(255, 255, 255),
+            big=True,
+        )
+        t = datetime.fromtimestamp(last_at)
+        stamp = f"{t.hour % 12 or 12}:{t.minute:02d}{'a' if t.hour < 12 else 'p'}"
+        oz = overlay.get("ounces")
+        # "LAST 5:39p", or "5:39p 1.5oz" when there is an amount (fits 15 chars).
+        if isinstance(oz, (int, float)):
+            line = f"{stamp} {oz:g}oz"
+        else:
+            line = f"LAST {stamp}"
+        _draw_center(canvas, line[:15], 29, _color(150, 150, 150), big=False)
 
 
 def render_overlay(canvas, overlay) -> bool:
@@ -175,6 +215,10 @@ def render_overlay(canvas, overlay) -> bool:
 
     if kind == "timer":
         _render_timer(canvas, overlay)
+        return True
+
+    if kind == "feed":
+        _render_feed(canvas, overlay)
         return True
 
     # Unknown kind — treat as no overlay so we never wedge the display on a bad

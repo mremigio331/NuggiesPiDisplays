@@ -262,6 +262,8 @@ export const deleteBabyLog = (id) => handle(api.delete(`/baby/log/${id}`));
 // PATCH { at?, ounces? }: only the fields sent change; ounces null clears it.
 export const editBabyLog = (id, body) => handle(api.patch(`/baby/log/${id}`, body));
 export const getBabySettings = () => handle(api.get("/baby/settings"));
+export const getBabyAlert = () => handle(api.get("/baby/alert"));
+export const ackBabyAlert = () => handle(api.post("/baby/alert/ack"));
 export const updateBabySettings = (body) => handle(api.put("/baby/settings", body));
 
 // Device Info: { hostname, mdns_name, ip, stats, settings:{stats,temp_unit} }.

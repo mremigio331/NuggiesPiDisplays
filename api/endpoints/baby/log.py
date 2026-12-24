@@ -143,6 +143,18 @@ class BabySettingsBody(BaseModel):
     feed_alert_seconds: int | None = None
 
 
+@router.post("/alert/ack")
+async def ack_alert():
+    """Acknowledge the overdue-feed alert, clearing it from the LED panel."""
+    return JSONResponse({"acknowledged": baby.ack_feed_alert()})
+
+
+@router.get("/alert")
+async def get_alert():
+    """The overdue feed (with acked true/false), or null."""
+    return JSONResponse({"alert": baby.overdue_feed()})
+
+
 @router.get("/settings")
 async def get_settings():
     return JSONResponse(baby.read_baby_settings())

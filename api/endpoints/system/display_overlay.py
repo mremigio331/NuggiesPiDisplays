@@ -5,6 +5,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from helpers.config import read_settings, write_overlay
+from helpers.baby import feed_overlay
 from helpers.timers import timer_overlay
 
 logger = logging.getLogger(__name__)
@@ -26,10 +27,16 @@ async def get_display_overlay():
     """Return the current display overlay (or null).
 
     A set overlay (factory-reset messaging) wins. Otherwise, while any timer is
-    done, this serves the timer alert for the oldest one.
+    done, this serves the timer alert for the oldest one. Then an overdue,
+    unacknowledged feed (Baby Settings feed alert).
     """
     settings = read_settings()
     overlay = settings.get("overlay") or timer_overlay(settings)
+    if not overlay:
+        try:
+            overlay = feed_overlay(settings)
+        except Exception:
+            logger.exception("Feed alert check failed")
     return JSONResponse({"overlay": overlay})
 
 

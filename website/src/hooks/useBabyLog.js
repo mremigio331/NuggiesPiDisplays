@@ -20,7 +20,10 @@ export function useBabyLog() {
 
 export function useBabyLogActions() {
   const qc = useQueryClient();
-  const done = () => qc.invalidateQueries({ queryKey: ["babyLog"] });
+  const done = () => {
+    qc.invalidateQueries({ queryKey: ["babyLog"] });
+    qc.invalidateQueries({ queryKey: ["babyAlert"] });
+  };
   // body: { type, at?, ounces? }
   const add = useMutation({ mutationFn: (body) => addBabyLog(body), onSuccess: done });
   const remove = useMutation({ mutationFn: (id) => deleteBabyLog(id), onSuccess: done });

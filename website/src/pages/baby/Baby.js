@@ -1,4 +1,6 @@
 import * as React from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ackBabyAlert, getBabyAlert } from "../../services/API";
 import { useNavigate } from "react-router-dom";
 import {
   useBabyLog,
@@ -263,6 +265,20 @@ export default function Baby() {
   const alertSeconds = settings?.feed_alert_seconds;
   const lastFeed = data?.last?.feed;
   const sinceFeedMs = lastFeed ? nowMs - Date.parse(lastFeed.at) : null;
+  // The LED panel shows the alert until someone acknowledges it ("Got it",
+  // a board button tap, or logging a feed).
+  const qc = useQueryClient();
+  const alertQ = useQuery({
+    queryKey: ["babyAlert"],
+    queryFn: getBabyAlert,
+    enabled: Boolean(alertSeconds),
+    refetchInterval: 15000,
+  });
+  const ack = useMutation({
+    mutationFn: ackBabyAlert,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["babyAlert"] }),
+  });
+  const alertAcked = Boolean(alertQ.data?.alert?.acked);
   const feedOverdue = Boolean(
     alertSeconds && sinceFeedMs != null && sinceFeedMs > alertSeconds * 1000
   );
@@ -309,8 +325,35 @@ export default function Baby() {
                 fontWeight: 600,
               }}
             >
-              🍼 It's been {ago(sinceFeedMs).replace(" ago", "")} since the last feed. The limit is{" "}
-              {formatSeconds(alertSeconds)}.
+              <div
+                style={{
+                  display: "flex",
+                  gap: 10,
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                }}
+              >
+                <span>
+                  🍼 It's been {ago(sinceFeedMs).replace(" ago", "")} since the last feed. The limit
+                  is {formatSeconds(alertSeconds)}.
+                  {alertAcked && (
+                    <span style={{ fontWeight: 400, color: "#d09090" }}>
+                      {" "}
+                      Cleared from the board.
+                    </span>
+                  )}
+                </span>
+                {!alertAcked && (
+                  <button
+                    className="m-btn m-btn-danger"
+                    style={{ flex: "none", height: "auto", padding: "6px 12px" }}
+                    disabled={ack.isPending}
+                    onClick={() => ack.mutate()}
+                  >
+                    {ack.isPending ? "…" : "Got it"}
+                  </button>
+                )}
+              </div>
             </div>
           )}
           <div

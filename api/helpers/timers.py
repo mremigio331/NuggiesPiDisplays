@@ -144,7 +144,9 @@ def dismiss_done() -> int:
     now = time.time()
 
     def drop(timers):
-        done = [tid for tid, t in timers.items() if not _valid(t) or t["ends_at"] <= now]
+        done = [
+            tid for tid, t in timers.items() if not _valid(t) or t["ends_at"] <= now
+        ]
         for tid in done:
             timers.pop(tid)
         return len(done)
@@ -160,7 +162,11 @@ def dismiss_oldest_done() -> dict | None:
     now = time.time()
 
     def drop(timers):
-        done = [(t["ends_at"], tid) for tid, t in timers.items() if _valid(t) and t["ends_at"] <= now]
+        done = [
+            (t["ends_at"], tid)
+            for tid, t in timers.items()
+            if _valid(t) and t["ends_at"] <= now
+        ]
         if not done:
             return None
         return timers.pop(min(done)[1])
@@ -223,7 +229,21 @@ def _mark_fired() -> list[str]:
     return _mutate(mark)
 
 
+def _wake_for_feed() -> None:
+    """Turn the display on once when a feed first goes overdue."""
+    from helpers.baby import feed_alert_due_to_wake
+
+    try:
+        if feed_alert_due_to_wake() and not is_running():
+            mode = read_settings().get("active_display", "clock")
+            start_display(mode)
+            logger.info("Feed alert: display was off, started %s", mode)
+    except Exception:
+        logger.exception("Feed alert wake check failed")
+
+
 def _tick() -> None:
+    _wake_for_feed()
     labels = _mark_fired()
     if not labels:
         return

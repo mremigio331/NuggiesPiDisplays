@@ -384,9 +384,17 @@ class ButtonManager:
         """While a timer alert shows, a Button 1 or 2 tap dismisses it instead of
         cycling. Returns True if a done timer was dismissed."""
         try:
-            return dismiss_oldest_done() is not None
+            if dismiss_oldest_done() is not None:
+                return True
         except Exception as e:
             logger.error(f"Timer dismiss failed: {e}")
+        # Same tap acknowledges an overdue-feed alert.
+        try:
+            from helpers.baby import ack_feed_alert
+
+            return ack_feed_alert()
+        except Exception as e:
+            logger.error(f"Feed alert acknowledge failed: {e}")
             return False
 
     def _switch(self, mode: str) -> None:
