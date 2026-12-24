@@ -68,7 +68,7 @@ docker run -d --rm --init --name "$NAME" \
     -v "$REPO:/app" \
     -v "$REPO/emulator/docker/setup.sh:/app/setup.sh:ro" \
     -v "nuggies-emu-node-modules-$SUITE:/app/website/node_modules" \
-    -e TZ="${TZ_NAME:-UTC}" \
+    -e NUGGIES_EMU_TZ="${TZ_NAME:-UTC}" \
     -e NUGGIES_EMU_WEBSITE_URL="http://127.0.0.1:$WEB_PORT" \
     -e NUGGIES_EMU_API_URL="http://127.0.0.1:$API_PORT" \
     "$IMAGE" >/dev/null

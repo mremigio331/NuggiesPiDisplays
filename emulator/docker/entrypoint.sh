@@ -20,6 +20,13 @@ shutdown_all() {
 trap shutdown_all TERM INT
 
 # --- one-time prep (what setup.sh does on a Pi) -----------------------------
+# Time zone: start in the Mac's zone through /etc/localtime, the way a Pi
+# keeps it, and drop TZ so the System page's time zone setting takes effect.
+if [[ -n "${NUGGIES_EMU_TZ:-}" && -f "/usr/share/zoneinfo/$NUGGIES_EMU_TZ" ]]; then
+    ln -sf "/usr/share/zoneinfo/$NUGGIES_EMU_TZ" /etc/localtime
+    echo "$NUGGIES_EMU_TZ" > /etc/timezone
+fi
+unset TZ
 mkdir -p display/fonts
 for font in 4x6.bdf 5x8.bdf 6x10.bdf; do
     [[ -f display/fonts/$font ]] || cp "/var/tmp/rpi-rgb-led-matrix/fonts/$font" display/fonts/

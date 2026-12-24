@@ -302,6 +302,7 @@ setup_sudoers() {
     SYSTEMCTL=$(command -v systemctl 2>/dev/null || echo /usr/bin/systemctl)
     CHMOD=$(command -v chmod 2>/dev/null || echo /usr/bin/chmod)
     IPTABLES=$(command -v iptables 2>/dev/null || echo /usr/sbin/iptables)
+    TIMEDATECTL=$(command -v timedatectl 2>/dev/null || echo /usr/bin/timedatectl)
     rm -f /tmp/nuggies-display-sudoers
     cat > /tmp/nuggies-display-sudoers <<EOF
 # Display scripts
@@ -317,6 +318,8 @@ $USER ALL=(ALL) NOPASSWD: $PYTHON $SCRIPT_DIR/display/device/main.py
 $USER ALL=(ALL) NOPASSWD: $PYTHON $SCRIPT_DIR/display/setup/main.py
 # Rename the device from the System page. The script re-validates the name.
 $USER ALL=(ALL) NOPASSWD: $PYTHON $SCRIPT_DIR/wifi_setup/device_name.py --set *
+# Set the device time zone from the System page. The API checks the name.
+$USER ALL=(ALL) NOPASSWD: $TIMEDATECTL set-timezone *
 # System commands called by the API.
 # The trailing '' and '*' BOTH matter: a command listed with no argument spec
 # only matches an invocation with ZERO arguments, but the API always calls

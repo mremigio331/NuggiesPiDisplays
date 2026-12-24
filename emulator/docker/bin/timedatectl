@@ -1,0 +1,12 @@
+#!/bin/bash
+# Emulator stub: point the container's /etc/localtime at the zone, as
+# timedatectl does on the Pi (there is no systemd here).
+source /app/emulator/docker/lib.sh
+if [[ "$1" == "set-timezone" && -f "/usr/share/zoneinfo/$2" ]]; then
+    ln -sf "/usr/share/zoneinfo/$2" /etc/localtime
+    echo "$2" > /etc/timezone
+    emu_event "timedatectl set-timezone $2 (emulated)"
+    exit 0
+fi
+emu_event "timedatectl $* (stubbed)"
+exit 0

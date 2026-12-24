@@ -27,7 +27,7 @@ Ctrl-C stops everything. Logs: `docker exec nuggies-emulator tail -f /var/log/nu
 - `hub/server.py` streams frames, button presses and the power LED to the
   page over a WebSocket.
 - `docker/bin/` stubs `systemctl`, `reboot`, `poweroff`, `nmcli`,
-  `hostnamectl`, `vcgencmd` and network `git` calls. `docker/setup.sh`
+  `hostnamectl`, `timedatectl`, `vcgencmd` and network `git` calls. `docker/setup.sh`
   replaces `setup.sh` inside the container. Stub calls show in the page's
   event list.
 
