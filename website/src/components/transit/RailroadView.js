@@ -1,21 +1,16 @@
 import * as React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import MetroNorthMap from "./MetroNorthMap";
-import MetroNorthCurrentStop from "./MetroNorthCurrentStop";
-import {
-  getMetroNorthLines,
-  getMetroNorthStations,
-  setMetroNorthCurrent,
-} from "../../services/API";
-import { TRANSIT_KEY, errorText, useMetroNorthNext } from "../../hooks/useTransit";
+import RailroadMap from "./RailroadMap";
+import RailroadCurrentStop from "./RailroadCurrentStop";
+import { getRailroadLines, getRailroadStations, setRailroadCurrent } from "../../services/API";
+import { TRANSIT_KEY, errorText, useRailroadNext } from "../../hooks/useTransit";
 import { useNotify } from "../../hooks/useNotify";
 
-const GRAND_CENTRAL = { lat: 40.752998, lon: -73.977056 };
-
-const STATUS_TEXT = {
-  no_station: "Pick a station in Settings.",
-  unreachable: "Could not reach Metro-North. Retrying…",
-};
+const statusText = (status, label) =>
+  ({
+    no_station: "Pick a station in Settings.",
+    unreachable: `Could not reach ${label}. Retrying…`,
+  })[status] ?? "No data.";
 
 const LATE = /late|delay|cancel/i;
 
@@ -25,24 +20,27 @@ const timeText = (t) => {
   return t.departure_time;
 };
 
-export default function MetroNorthView({ north }) {
+// One page for both MTA railroads. `railroad` comes from ./railroads.js and
+// `settings` is that railroad's part of the Transit settings.
+export default function RailroadView({ railroad, settings }) {
+  const rr = railroad.key;
   const qc = useQueryClient();
-  const { data, isLoading } = useMetroNorthNext();
+  const { data, isLoading } = useRailroadNext(rr);
   const { start, ok, fail } = useNotify();
   const [showMap, setShowMap] = React.useState(true);
 
   const all = useQuery({
-    queryKey: ["metroNorthStations"],
-    queryFn: getMetroNorthStations,
+    queryKey: ["railroadStations", rr],
+    queryFn: () => getRailroadStations(rr),
     staleTime: Infinity,
   });
   const lines = useQuery({
-    queryKey: ["metroNorthLines"],
-    queryFn: getMetroNorthLines,
+    queryKey: ["railroadLines", rr],
+    queryFn: () => getRailroadLines(rr),
     staleTime: Infinity,
   });
-  const current = (all.data ?? []).find((s) => s.id === north.current_station);
-  const [center, setCenter] = React.useState(GRAND_CENTRAL);
+  const current = (all.data ?? []).find((s) => s.id === settings.current_station);
+  const [center, setCenter] = React.useState(railroad.center);
   React.useEffect(() => {
     if (current) setCenter({ lat: current.lat, lon: current.lon });
   }, [current?.id]);
@@ -50,8 +48,8 @@ export default function MetroNorthView({ north }) {
   const pick = async (id) => {
     const note = start(`Changing to ${(all.data ?? []).find((s) => s.id === id)?.name ?? id}…`);
     try {
-      qc.setQueryData(TRANSIT_KEY, await setMetroNorthCurrent(id));
-      qc.invalidateQueries({ queryKey: ["metroNorthNext"] });
+      qc.setQueryData(TRANSIT_KEY, await setRailroadCurrent(rr, id));
+      qc.invalidateQueries({ queryKey: ["railroadNext", rr] });
       ok(note, "Display updated.");
     } catch (err) {
       fail(note, new Error(errorText(err)));
@@ -60,13 +58,13 @@ export default function MetroNorthView({ north }) {
 
   return (
     <div>
-      <MetroNorthCurrentStop station={current} stations={all.data} onPick={pick} />
+      <RailroadCurrentStop station={current} stations={all.data} lines={lines.data} onPick={pick} />
       <div className="m-card">
         <div className="m-card-title">Next Trains</div>
         {isLoading ? (
           <div className="m-form-desc">Loading…</div>
         ) : data?.status !== "ok" ? (
-          <div style={{ color: "#e05050" }}>{STATUS_TEXT[data?.status] ?? "No data."}</div>
+          <div style={{ color: "#e05050" }}>{statusText(data?.status, railroad.label)}</div>
         ) : !data.trains.length ? (
           <div className="m-form-desc">No trains leaving soon.</div>
         ) : (
@@ -85,7 +83,7 @@ export default function MetroNorthView({ north }) {
                   color: "#000",
                 }}
               >
-                {t.route}
+                {t.route_name?.[0] ?? ""}
               </div>
               <div style={{ flex: 1 }}>
                 <div className="m-train-dest">{t.destination}</div>
@@ -123,10 +121,10 @@ export default function MetroNorthView({ north }) {
       </div>
       {showMap && (
         <div className="m-card" style={{ padding: 0, overflow: "hidden" }}>
-          <MetroNorthMap
+          <RailroadMap
             stations={all.data}
             lines={lines.data}
-            currentId={north.current_station}
+            currentId={settings.current_station}
             center={center}
             onPick={pick}
           />

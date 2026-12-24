@@ -5,9 +5,9 @@ import "leaflet/dist/leaflet.css";
 
 const rgb = (c) => `rgb(${(c ?? [255, 255, 255]).join(",")})`;
 
-// Every Metro-North station on a map, with each line drawn in its colour.
+// Every station of one railroad on a map, with each line drawn in its colour.
 // Tapping a station opens a popup to show it on the display.
-export default function MetroNorthMap({ stations, lines, currentId, center, onPick }) {
+export default function RailroadMap({ stations, lines, currentId, center, onPick }) {
   const elRef = useRef(null);
   const mapRef = useRef(null);
   const layerRef = useRef(null);
@@ -35,7 +35,7 @@ export default function MetroNorthMap({ stations, lines, currentId, center, onPi
     layer.clearLayers();
 
     (lines ?? []).forEach((l) =>
-      L.polyline(l.path, { color: rgb(l.color), weight: 4, opacity: 0.8 })
+      L.polyline(l.paths, { color: rgb(l.color), weight: 4, opacity: 0.8 })
         .bindTooltip(l.name, { sticky: true })
         .addTo(layer)
     );

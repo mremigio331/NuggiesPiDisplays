@@ -2,7 +2,8 @@ import * as React from "react";
 import SettingsHeader from "../../components/shared/SettingsHeader";
 import LoadingSpinner from "../../components/shared/LoadingSpinner";
 import AgencyPicker from "../../components/transit/AgencyPicker";
-import MetroNorthSettings from "../../components/transit/MetroNorthSettings";
+import RailroadSettings from "../../components/transit/RailroadSettings";
+import { RAILROADS } from "../../components/transit/railroads";
 import FerrySettings from "../../components/transit/FerrySettings";
 import SoundTransitSettings from "../../components/transit/SoundTransitSettings";
 import { useTransitSettings } from "../../hooks/useTransit";
@@ -27,8 +28,8 @@ export default function TransitSettings() {
       ) : (
         <>
           <AgencyPicker agency={agency} />
-          {agency === "metronorth" ? (
-            <MetroNorthSettings north={data.metronorth} />
+          {RAILROADS[agency] ? (
+            <RailroadSettings key={agency} railroad={RAILROADS[agency]} settings={data[agency]} />
           ) : agency === "ferry" ? (
             <FerrySettings ferry={data.ferry} />
           ) : agency === "soundtransit" ? (

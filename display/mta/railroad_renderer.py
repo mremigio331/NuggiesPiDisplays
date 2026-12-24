@@ -1,4 +1,4 @@
-"""Metro-North screen for the 64x32 panel, styled like the Grand Central
+"""Metro-North and LIRR screen for the 64x32 panel, styled like the Grand Central
 departure boards: white text, a blue header bar, status in amber.
 
 [    GRAND CENTRAL    ]   blue bar, centered when it fits, else it slides
@@ -25,9 +25,10 @@ DEST_PAUSE_END = 4
 
 _MESSAGES = {
     "no_station": ("NO STATION SET", "ADD IN SETTINGS"),
-    "unreachable": ("MNR API ERROR", "RETRYING..."),
+    "unreachable": ("{name} API ERROR", "RETRYING..."),
     "loading": ("LOADING...", ""),
 }
+SHORT_NAMES = {"metronorth": "MNR", "lirr": "LIRR"}
 
 _LATE = ("late", "delay", "cancel")
 
@@ -97,6 +98,7 @@ def render(
     train: dict | None,
     step: int = 0,
     station_step: int = 0,
+    railroad: str = "metronorth",
 ) -> None:
     """step restarts with each train; station_step keeps running so a long
     station name slides on its own schedule."""
@@ -106,6 +108,7 @@ def render(
     status = (data or {}).get("status", "loading")
     if status in _MESSAGES:
         line1, line2 = _MESSAGES[status]
+        line1 = line1.format(name=SHORT_NAMES.get(railroad, "RAIL"))
         rgb = WHITE if status == "loading" else LATE_RGB
         d.text(canvas, 0, d.ROW_Y[0], rgb, d.fit(line1, d.W))
         d.text(canvas, 0, d.ROW_Y[1], WHITE, d.fit(line2, d.W))

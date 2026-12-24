@@ -7,6 +7,7 @@ import { useNotify } from "../../hooks/useNotify";
 export const AGENCIES = [
   { key: "mta", label: "NYC Subway" },
   { key: "metronorth", label: "Metro-North" },
+  { key: "lirr", label: "LIRR" },
   { key: "soundtransit", label: "Sound Transit" },
   { key: "ferry", label: "WA Ferries" },
 ];

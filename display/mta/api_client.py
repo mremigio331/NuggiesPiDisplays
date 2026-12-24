@@ -126,25 +126,26 @@ def set_ferry_current(item: str) -> bool:
         return False
 
 
-def get_metronorth_next() -> dict | None:
+def get_railroad_next(railroad: str) -> dict | None:
+    """Metro-North or LIRR departures for the saved station."""
     try:
-        resp = requests.get(f"{_BASE}/mta/transit/metronorth/next", timeout=15)
+        resp = requests.get(f"{_BASE}/mta/transit/{railroad}/next", timeout=15)
         resp.raise_for_status()
         return resp.json()
     except requests.RequestException as e:
-        logger.error(f"Failed to fetch Metro-North departures: {type(e).__name__}")
+        logger.error(f"Failed to fetch {railroad} departures: {type(e).__name__}")
         return None
 
 
-def set_metronorth_station(station_id: str) -> bool:
+def set_railroad_station(railroad: str, station_id: str) -> bool:
     try:
         resp = requests.put(
-            f"{_BASE}/mta/transit/metronorth/current",
+            f"{_BASE}/mta/transit/{railroad}/current",
             json={"station_id": station_id},
             timeout=10,
         )
         resp.raise_for_status()
         return True
     except requests.RequestException as e:
-        logger.error(f"Failed to set Metro-North station: {type(e).__name__}")
+        logger.error(f"Failed to set {railroad} station: {type(e).__name__}")
         return False

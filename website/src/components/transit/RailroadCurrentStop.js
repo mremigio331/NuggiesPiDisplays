@@ -2,15 +2,15 @@ import * as React from "react";
 import { useDebounce } from "../../hooks/useDebounce";
 
 const rgb = (c) => `rgb(${(c ?? [255, 255, 255]).join(",")})`;
-const LINE_COLORS = {
-  Hudson: [0, 160, 60],
-  Harlem: [0, 90, 255],
-};
-const lineColor = (name) => rgb(LINE_COLORS[name] ?? [238, 0, 52]);
 
-// The current Metro-North stop, with a Change button that opens a search of
+// The current railroad stop, with a Change button that opens a search of
 // every station, like the subway's station picker.
-export default function MetroNorthCurrentStop({ station, stations, onPick }) {
+export default function RailroadCurrentStop({ station, stations, lines, onPick }) {
+  const colors = React.useMemo(
+    () => Object.fromEntries((lines ?? []).map((l) => [l.name, l.color])),
+    [lines]
+  );
+  const lineColor = (name) => rgb(colors[name]);
   const [open, setOpen] = React.useState(false);
   const [search, setSearch] = React.useState("");
   const q = useDebounce(search, 200).trim().toLowerCase();

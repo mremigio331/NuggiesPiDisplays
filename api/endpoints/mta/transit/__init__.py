@@ -13,7 +13,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from helpers import ferries
-from helpers import metronorth as mn
+from helpers.railroad import RAILROADS, RailroadError
 from helpers import soundtransit as st
 from helpers.config import read_settings
 from helpers.transit import AGENCIES, public_view, read_transit, save_transit
@@ -78,91 +78,99 @@ def update_agency(body: AgencyUpdate):
     return JSONResponse(public_view(read_transit()))
 
 
-# ── Metro-North ─────────────────────────────────────────────────────────────
+# ── Commuter railroads (Metro-North, LIRR) ──────────────────────────────────
+#
+# The same six routes for each railroad, under /metronorth/... and /lirr/...
+# They are added one railroad at a time (not as /{railroad}/...) so they never
+# shadow the Sound Transit and ferry routes below.
 
 
-@router.get("/metronorth/stations")
-async def metronorth_stations():
-    """Every Metro-North station with its lines, for the website picker."""
-    return JSONResponse(mn.station_list())
-
-
-@router.get("/metronorth/lines")
-async def metronorth_lines():
-    """Each line's path, for the website map."""
-    return JSONResponse(mn.line_paths())
-
-
-class MetroNorthUpdate(BaseModel):
+class RailroadUpdate(BaseModel):
     cycle: Optional[bool] = None
     cycle_time: Optional[str] = None
 
 
-@router.put("/metronorth/settings")
-def update_metronorth(body: MetroNorthUpdate):
-    transit = read_transit()
-    north = transit["metronorth"]
-    if body.cycle is not None:
-        north["cycle"] = body.cycle
-    if body.cycle_time is not None:
-        north["cycle_time"] = _positive_int_str(body.cycle_time, "cycle_time")
-    save_transit(transit)
-    return JSONResponse(public_view(read_transit()))
-
-
-class MetroNorthEnabled(BaseModel):
+class RailroadEnabled(BaseModel):
     station_id: str
     enabled: bool
 
 
-@router.put("/metronorth/enabled")
-def set_metronorth_enabled(body: MetroNorthEnabled):
-    """Turn one station on or off for random cycling, like the subway."""
-    if body.station_id not in mn.stations():
-        raise HTTPException(404, "Unknown station")
-    transit = read_transit()
-    off = [s for s in transit["metronorth"]["disabled"] if s != body.station_id]
-    if not body.enabled:
-        off.append(body.station_id)
-    transit["metronorth"]["disabled"] = off
-    save_transit(transit)
-    return JSONResponse(public_view(read_transit()))
-
-
-class MetroNorthCurrent(BaseModel):
+class RailroadCurrent(BaseModel):
     station_id: str
 
 
-@router.put("/metronorth/current")
-def set_metronorth_current(body: MetroNorthCurrent):
-    if body.station_id not in mn.stations():
-        raise HTTPException(404, "Unknown station")
-    transit = read_transit()
-    transit["metronorth"]["current_station"] = body.station_id
-    save_transit(transit)
-    return JSONResponse(public_view(read_transit()))
+def _add_railroad_routes(rr) -> None:
+    key = rr.key
+
+    async def stations():
+        """Every station with its lines and location."""
+        return JSONResponse(rr.station_list())
+
+    async def lines():
+        """Each line's path, for the website map."""
+        return JSONResponse(rr.line_paths())
+
+    def update(body: RailroadUpdate):
+        transit = read_transit()
+        if body.cycle is not None:
+            transit[key]["cycle"] = body.cycle
+        if body.cycle_time is not None:
+            transit[key]["cycle_time"] = _positive_int_str(
+                body.cycle_time, "cycle_time"
+            )
+        save_transit(transit)
+        return JSONResponse(public_view(read_transit()))
+
+    def set_enabled(body: RailroadEnabled):
+        """Turn one station on or off for random cycling, like the subway."""
+        if body.station_id not in rr.stations():
+            raise HTTPException(404, "Unknown station")
+        transit = read_transit()
+        off = [s for s in transit[key]["disabled"] if s != body.station_id]
+        if not body.enabled:
+            off.append(body.station_id)
+        transit[key]["disabled"] = off
+        save_transit(transit)
+        return JSONResponse(public_view(read_transit()))
+
+    def set_current(body: RailroadCurrent):
+        if body.station_id not in rr.stations():
+            raise HTTPException(404, "Unknown station")
+        transit = read_transit()
+        transit[key]["current_station"] = body.station_id
+        save_transit(transit)
+        return JSONResponse(public_view(read_transit()))
+
+    def next_trains():
+        """Always 200. `status` is ok | no_station | unreachable."""
+        sid = read_transit()[key]["current_station"]
+        payload = {
+            "status": "ok",
+            "station_id": sid,
+            "station_name": rr.station_name(sid) if sid else "",
+            "trains": [],
+            "timestamp": datetime.now().isoformat(),
+        }
+        if not sid:
+            payload["status"] = "no_station"
+        else:
+            try:
+                payload["trains"] = rr.next_departures(sid)
+            except RailroadError as e:
+                payload["status"] = e.status
+        return JSONResponse(payload)
+
+    add = router.add_api_route
+    add(f"/{key}/stations", stations, methods=["GET"])
+    add(f"/{key}/lines", lines, methods=["GET"])
+    add(f"/{key}/settings", update, methods=["PUT"])
+    add(f"/{key}/enabled", set_enabled, methods=["PUT"])
+    add(f"/{key}/current", set_current, methods=["PUT"])
+    add(f"/{key}/next", next_trains, methods=["GET"])
 
 
-@router.get("/metronorth/next")
-def metronorth_next():
-    """Always 200. `status` is ok | no_station | unreachable."""
-    north = read_transit()["metronorth"]
-    sid = north["current_station"]
-    payload = {
-        "status": "ok",
-        "station_id": sid,
-        "station_name": mn.station_name(sid) if sid else "",
-        "trains": [],
-        "timestamp": datetime.now().isoformat(),
-    }
-    if not sid:
-        payload["status"] = "no_station"
-    else:
-        try:
-            payload["trains"] = mn.next_departures(sid)
-        except mn.MetroNorthError as e:
-            payload["status"] = e.status
-    return JSONResponse(payload)
+for _rr in RAILROADS.values():
+    _add_railroad_routes(_rr)
 
 
 # ── Sound Transit ───────────────────────────────────────────────────────────

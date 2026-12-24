@@ -2,16 +2,17 @@ import * as React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDebounce } from "../../hooks/useDebounce";
 import {
-  getMetroNorthStations,
-  setMetroNorthEnabled,
-  updateMetroNorthSettings,
+  getRailroadStations,
+  setRailroadEnabled,
+  updateRailroadSettings,
 } from "../../services/API";
 import { TRANSIT_KEY, errorText } from "../../hooks/useTransit";
 import { useNotify } from "../../hooks/useNotify";
 
 // Like the subway: every station is on by default, rotation picks one at
 // random, and any station can be switched off here.
-export default function MetroNorthSettings({ north }) {
+export default function RailroadSettings({ railroad, settings: north }) {
+  const rr = railroad.key;
   const qc = useQueryClient();
   const { start, ok, fail } = useNotify();
   const [cycleTime, setCycleTime] = React.useState(north.cycle_time);
@@ -21,8 +22,8 @@ export default function MetroNorthSettings({ north }) {
   const [pending, setPending] = React.useState(new Set());
 
   const all = useQuery({
-    queryKey: ["metroNorthStations"],
-    queryFn: getMetroNorthStations,
+    queryKey: ["railroadStations", rr],
+    queryFn: () => getRailroadStations(rr),
     staleTime: Infinity,
   });
   const enabled = React.useMemo(() => new Set(north.enabled ?? []), [north.enabled]);
@@ -46,7 +47,7 @@ export default function MetroNorthSettings({ north }) {
     setPending((p) => new Set([...p, s.id]));
     const id = start(`${on ? "Enabling" : "Disabling"} ${s.name}…`);
     try {
-      qc.setQueryData(TRANSIT_KEY, await setMetroNorthEnabled(s.id, on));
+      qc.setQueryData(TRANSIT_KEY, await setRailroadEnabled(rr, s.id, on));
       ok(id, `${s.name} ${on ? "enabled" : "disabled"}`);
     } catch (err) {
       fail(id, new Error(errorText(err)));
@@ -64,7 +65,8 @@ export default function MetroNorthSettings({ north }) {
       <div className="m-card">
         <div className="m-card-title">Display Options</div>
         <div className="m-form-desc" style={{ marginBottom: 8 }}>
-          Live times from the MTA. No key needed. Pick the current station on the Metro-North page.
+          Live times from the MTA. No key needed. Pick the current station on the {railroad.label}{" "}
+          page.
         </div>
         <div className="m-toggle-row">
           <div className="m-toggle-label">Cycle through stations</div>
@@ -72,7 +74,7 @@ export default function MetroNorthSettings({ north }) {
             <input
               type="checkbox"
               checked={north.cycle}
-              onChange={(e) => apply(() => updateMetroNorthSettings({ cycle: e.target.checked }))}
+              onChange={(e) => apply(() => updateRailroadSettings(rr, { cycle: e.target.checked }))}
             />
             <span className="m-switch-slider" />
           </label>
@@ -94,7 +96,7 @@ export default function MetroNorthSettings({ north }) {
                 className="m-btn m-btn-primary"
                 onClick={() =>
                   apply(() =>
-                    updateMetroNorthSettings({ cycle_time: String(parseInt(cycleTime, 10)) })
+                    updateRailroadSettings(rr, { cycle_time: String(parseInt(cycleTime, 10)) })
                   )
                 }
               >
