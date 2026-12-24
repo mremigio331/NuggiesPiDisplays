@@ -36,6 +36,7 @@ OVERVIEW_CYCLE = 20  # seconds per game pair (overview mode)
 PEEK_SECONDS = 30  # "show now" on a game the locks exclude
 LEADERS_REFRESH = 300  # re-fetch league leader boards
 LEADER_SECONDS = 8  # one leader board between games
+LEADER_SHOW_SECONDS = 30  # "Show" on a leader board from the website
 _CYCLES_PER_GAME = 2  # full stat cycles before advancing to next game (focus mode)
 
 _NBA_PANEL_VIEWS = ["pts", "ast", "reb", "fouls"]
@@ -311,6 +312,8 @@ def run() -> None:
     last_leaders_fetch = 0.0
     leader_idx = -1
     leader_until = 0.0
+    leader_shown_at = None  # force_leader already honoured (one-shot)
+    leader_show_until = 0.0  # a "Show"n board beats locks until then
 
     while True:
         now = time.time()
@@ -373,6 +376,53 @@ def run() -> None:
             last_leaders_fetch = now
             if fresh_leaders is not None:
                 leader_boards = fresh_leaders.get("boards") or []
+
+        # "Show" a board from the website: jump to it for LEADER_SHOW_SECONDS.
+        force_leader = settings.get("force_leader") or {}
+        if (
+            isinstance(force_leader, dict)
+            and force_leader.get("at") != leader_shown_at
+            and force_leader.get("sport") == sport
+            and leader_boards
+        ):
+            leader_shown_at = force_leader.get("at")
+            keys = [b.get("key") for b in leader_boards]
+            try:
+                fresh = now - float(force_leader.get("at") or 0) < LEADER_SHOW_SECONDS
+            except (TypeError, ValueError):
+                fresh = False
+            # A stale request (e.g. from before a restart) is not replayed.
+            if fresh and force_leader.get("key") in keys:
+                leader_idx = keys.index(force_leader["key"])
+                leader_until = leader_show_until = now + LEADER_SHOW_SECONDS
+                logger.info(f"Showing leader board {force_leader['key']}")
+
+        # Locked leader boards replace games (and other boards) until unlocked.
+        locked_keys = {
+            str(e.get("key"))
+            for e in settings.get("locked_leaders") or []
+            if isinstance(e, dict) and e.get("sport") == sport
+        }
+        locked_boards = [b for b in leader_boards if b.get("key") in locked_keys]
+        if leader_boards and now < leader_show_until:
+            renderer.render_leaders(
+                canvas, leader_boards[leader_idx % len(leader_boards)]
+            )
+            last_panel_flip = now
+            last_game_flip = now
+            canvas = matrix.SwapOnVSync(canvas)
+            time.sleep(1)
+            continue
+        if locked_boards:
+            if now >= leader_until:
+                leader_idx += 1
+                leader_until = now + LEADER_SECONDS
+            renderer.render_leaders(
+                canvas, locked_boards[leader_idx % len(locked_boards)]
+            )
+            canvas = matrix.SwapOnVSync(canvas)
+            time.sleep(1)
+            continue
 
         if not games:
             if leader_boards:

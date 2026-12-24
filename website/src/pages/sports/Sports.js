@@ -30,6 +30,7 @@ import SoccerGameCard from "../../components/sports/SoccerGameCard";
 import SportsPageHeader from "../../components/sports/SportsPageHeader";
 import MatrixDisplayModeToggle from "../../components/sports/MatrixDisplayModeToggle";
 import LockedGamesBanner from "../../components/sports/LockedGamesBanner";
+import LeaderBoardsSection from "../../components/sports/LeaderBoardsSection";
 import GameSection from "../../components/sports/GameSection";
 import FavoriteGameSection from "../../components/sports/FavoriteGameSection";
 
@@ -254,6 +255,10 @@ export default function Sports() {
           onUnlock={gameControls.onUnlockGame}
           onClearAll={() => lockMut.mutate({ action: "clear" })}
         />
+      )}
+
+      {!aggregated && (
+        <LeaderBoardsSection sport={sport} settings={settings} onSettingsSaved={onSettingsSaved} />
       )}
 
       <div className="m-section-sub" style={{ marginBottom: 10 }}>

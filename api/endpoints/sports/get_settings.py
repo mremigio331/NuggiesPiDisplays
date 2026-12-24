@@ -24,6 +24,9 @@ async def get_sports_settings():
     sports["favorite_teams"] = _favorites.read_all(sports)
     sports.pop("locked_event_id", None)  # superseded by locked_games
     sports["leaders"] = league_leaders.normalize(sports.get("leaders"))
+    sports["locked_leaders"] = [
+        e for e in sports.get("locked_leaders") or [] if isinstance(e, dict)
+    ]
     # Surface the global display overlay (factory-reset messaging) so the sports
     # display — which polls only this endpoint — can render it over its content.
     sports["overlay"] = all_settings.get("overlay")

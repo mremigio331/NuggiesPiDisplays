@@ -189,6 +189,14 @@ export const getFavoritesScoreboard = () => handle(api.get("/sports/favorites/sc
 export const getSportsSettings = () => handle(api.get("/sports/settings"));
 export const updateSportsSettings = (body) => handle(api.put("/sports/settings", body));
 export const getSportsNow = () => handle(api.get("/sports/now"));
+export const getLeagueLeaders = (sport) =>
+  handle(api.get("/sports/leaders", { params: { sport } }));
+export const showLeaderBoard = (sport, key) =>
+  handle(api.put("/sports/leaders/show", { sport, key }));
+export const lockLeaderBoard = (sport, key, locked) =>
+  handle(api.put("/sports/leaders/lock", { sport, key, locked }));
+export const clearLeaderBoardLocks = (sport) =>
+  handle(api.delete("/sports/leaders/lock", { params: { sport } }));
 export const getLeagueLeaderOptions = () => handle(api.get("/sports/leaders/options"));
 export const updateLeagueLeaderSettings = (body) =>
   handle(api.put("/sports/leaders/settings", body));
