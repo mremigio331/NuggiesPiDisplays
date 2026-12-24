@@ -34,6 +34,17 @@ def get_settings() -> dict | None:
         return None
 
 
+def get_clock_settings() -> dict | None:
+    """The clock's settings. Weather shows the clock's default timezone."""
+    try:
+        resp = requests.get(f"{_BASE}/clock/settings", timeout=5)
+        resp.raise_for_status()
+        return resp.json()
+    except requests.RequestException as e:
+        logger.error(f"Failed to fetch clock settings: {e}")
+        return None
+
+
 def get_log_level() -> str:
     try:
         resp = requests.get(f"{_BASE}/system/log-level", timeout=3)

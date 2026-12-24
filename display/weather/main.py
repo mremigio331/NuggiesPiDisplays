@@ -145,6 +145,10 @@ def run() -> None:
                 time.sleep(30)
                 continue
 
+        clock = api_client.get_clock_settings() or {}
+        zones = clock.get("timezones") or []
+        renderer.set_clock(zones[0] if zones else None, clock.get("use_24h", False))
+
         settings = api_client.get_settings() or {}
         t = settings.get("cycle_duration", DEFAULT_CYCLE_DURATION)
         lock = _lock_of(settings)

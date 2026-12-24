@@ -228,7 +228,8 @@ function ClockPreview({ timezones, mode, use24h, color, rainbow }) {
   );
 }
 
-function TimezoneRow({ tz, index, total, use24h, onRemove, onMove }) {
+function TimezoneRow({ tz, index, total, use24h, onRemove, onMove, onMakeDefault }) {
+  const isDefault = index === 0;
   const liveTime = useLiveClock(tz, use24h);
   const label = tz.split("/").pop().replace(/_/g, " ");
   return (
@@ -240,7 +241,7 @@ function TimezoneRow({ tz, index, total, use24h, onRemove, onMove }) {
         gap: 8,
         padding: "8px 12px",
         background: "#0d1922",
-        border: "1px solid #2a3a4a",
+        border: isDefault ? "1px solid #7eb8f7" : "1px solid #2a3a4a",
         borderRadius: 8,
       }}
     >
@@ -276,6 +277,22 @@ function TimezoneRow({ tz, index, total, use24h, onRemove, onMove }) {
             }}
           >
             {label}
+            {isDefault && (
+              <span
+                style={{
+                  marginLeft: 8,
+                  fontSize: "0.65rem",
+                  fontWeight: 600,
+                  padding: "1px 6px",
+                  borderRadius: 4,
+                  background: "#7eb8f7",
+                  color: "#0d1922",
+                  verticalAlign: "middle",
+                }}
+              >
+                DEFAULT
+              </span>
+            )}
           </div>
           <div style={{ fontSize: "0.75rem", color: "#5a7a9a" }}>{tz}</div>
         </div>
@@ -292,6 +309,17 @@ function TimezoneRow({ tz, index, total, use24h, onRemove, onMove }) {
         >
           {liveTime}
         </span>
+        {!isDefault && (
+          <button
+            className="m-btn m-btn-neutral"
+            style={{ fontSize: "0.75rem", padding: "4px 10px" }}
+            onClick={onMakeDefault}
+            title="Make default"
+            aria-label={`Make ${label} the default`}
+          >
+            Make default
+          </button>
+        )}
         <button
           className="m-btn m-btn-neutral"
           style={{ fontSize: "0.75rem", padding: "4px 10px" }}
@@ -505,6 +533,12 @@ export default function ClockSettings() {
     save({ timezones: next });
   };
 
+  const makeDefault = (tz) => {
+    const next = [tz, ...timezones.filter((z) => z !== tz)];
+    setTimezones(next);
+    save({ timezones: next });
+  };
+
   const removeTimezone = (tz) => {
     if (timezones.length <= 1) return; // keep at least one
     const next = timezones.filter((z) => z !== tz);
@@ -616,7 +650,8 @@ export default function ClockSettings() {
       <div className="m-card">
         <div className="m-card-title">Timezones</div>
         <div style={{ color: "#5a7a9a", fontSize: "0.8rem", marginBottom: 10 }}>
-          The display goes down this list in order. Use ▲▼ to reorder.
+          The first one is the default. Weather shows its time too. The display goes down this list
+          in order. Use ▲▼ to reorder.
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 12 }}>
@@ -629,6 +664,7 @@ export default function ClockSettings() {
               use24h={use24h}
               onRemove={() => removeTimezone(tz)}
               onMove={moveTimezone}
+              onMakeDefault={() => makeDefault(tz)}
             />
           ))}
         </div>

@@ -10,11 +10,38 @@ from __future__ import annotations
 
 import math
 from datetime import datetime
+from zoneinfo import ZoneInfo
 from pathlib import Path
 
 import sky as sky_mod
 from icons import draw_icon, wmo_to_icon
 from matrix import USING_HARDWARE
+
+
+# --- Shared clock time ------------------------------------------------------ #
+# The time shown on weather screens matches the clock's default timezone (the
+# first entry in the clock's list) and its 12/24-hour choice.
+_clock_tz: ZoneInfo | None = None
+_clock_24h = False
+
+
+def set_clock(tz_name: str | None, use_24h: bool = False) -> None:
+    """Use the clock's default timezone and hour format for weather times."""
+    global _clock_tz, _clock_24h
+    _clock_24h = bool(use_24h)
+    try:
+        _clock_tz = ZoneInfo(tz_name) if tz_name else None
+    except Exception:
+        _clock_tz = None
+
+
+def _clock_str() -> str:
+    now = datetime.now(_clock_tz) if _clock_tz else datetime.now()
+    if _clock_24h:
+        return now.strftime("%H:%M")
+    h = now.hour % 12 or 12
+    return f"{h}:{now.strftime('%M')}{'A' if now.hour < 12 else 'P'}"
+
 
 MATRIX_W = 64
 MATRIX_H = 32
@@ -159,10 +186,7 @@ def render_hourly(canvas, data: dict) -> None:
     cyan = _color(100, 190, 220)
 
     # Current time header
-    now = datetime.now()
-    h = now.hour % 12 or 12
-    ap = "A" if now.hour < 12 else "P"
-    now_str = f"{h}:{now.strftime('%M')}{ap}"
+    now_str = _clock_str()
     _draw_text(canvas, now_str, x=0, baseline_y=7, color=white, font="small")
 
     # Slots 1-3 are the next 3 hours (+1h, +2h, +3h)
@@ -340,10 +364,7 @@ def render_sky(canvas, data: dict) -> bool:
         return False
 
     _clear(canvas)
-    now = pos["local_now"]
-    h = now.hour % 12 or 12
-    ampm = "A" if now.hour < 12 else "P"
-    time_str = f"{h}:{now.strftime('%M')}{ampm}"
+    time_str = _clock_str()
     _draw_text(
         canvas,
         time_str,
@@ -359,7 +380,7 @@ def render_sky(canvas, data: dict) -> bool:
 
     night = pos["body"] == "moon"
     code = (data.get("current") or {}).get("weather_code")
-    layers = sky_mod.scene(code, night, now.minute, _rainier_top)
+    layers = sky_mod.scene(code, night, pos["local_now"].minute, _rainier_top)
 
     _put_all(canvas, layers["back"])  # stars, rain, snow
     if layers["body"] != "hide":
