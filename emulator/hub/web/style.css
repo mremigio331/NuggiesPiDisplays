@@ -273,3 +273,6 @@ button.tool.small {
   padding: 2px 8px;
   margin-left: 4px;
 }
+.dgames table + table {
+  margin-top: 12px;
+}

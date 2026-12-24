@@ -52,8 +52,13 @@ from the API, for example a hockey score.
 2. Type or pick a path, e.g. `/sports/nhl/scoreboard` or
    `/api/sports/nhl/game/401146077`, and press Load. The last real answer
    loads (fetched from the API if the display has not asked for it yet).
-3. Edit it. Scoreboards get a table (teams, scores, state, period, clock);
-   anything else is edited as JSON.
+3. Edit it. Scoreboards get a table (teams, scores, state, period, clock).
+   League leaders (`/sports/leaders?sport=nfl`) get one table per board:
+   title, then rank, name, team and value, with **↑ first**, copy and remove
+   per board and **+ row** up to 4. Anything else is edited as JSON.
+   Leaders show only when they are on for that league in Sports Settings. To
+   see a board right away, also force that league's scoreboard to
+   `{"games": []}`: with no games the boards are all the display shows.
 4. Press **Force**. The display restarts and draws your data.
 5. **Release** (or **Release all**) goes back to real data.
 

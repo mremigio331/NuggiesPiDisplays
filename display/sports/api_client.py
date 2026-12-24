@@ -100,3 +100,8 @@ def get_upcoming_extras(
     return _get(
         f"/sports/upcoming/{sport}/{event_id}?home_id={home_id}&away_id={away_id}"
     )
+
+
+def get_leaders(sport: str) -> dict | None:
+    """Season leader boards for a league (empty when switched off)."""
+    return _get(f"/sports/leaders?sport={sport}", timeout=30)

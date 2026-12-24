@@ -189,6 +189,9 @@ export const getFavoritesScoreboard = () => handle(api.get("/sports/favorites/sc
 export const getSportsSettings = () => handle(api.get("/sports/settings"));
 export const updateSportsSettings = (body) => handle(api.put("/sports/settings", body));
 export const getSportsNow = () => handle(api.get("/sports/now"));
+export const getLeagueLeaderOptions = () => handle(api.get("/sports/leaders/options"));
+export const updateLeagueLeaderSettings = (body) =>
+  handle(api.put("/sports/leaders/settings", body));
 // Game locks — the matrix cycles through locked games only. Each lock expires
 // 24h after it is set; all four calls return the updated sports settings.
 // Teams in a league, for the favourite-team picker (sport key encodes the league)

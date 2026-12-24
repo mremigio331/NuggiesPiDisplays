@@ -2307,3 +2307,48 @@ def render_favorites_upcoming_focus(canvas, game: dict, panel_idx: int) -> None:
     left = _SPORT_FOCUS_LEFT.get(game.get("sport", ""), _render_left_panel)
     left(canvas, game)
     _render_favorites_leaders_right(canvas, game, panel_idx)
+
+
+# ── League leaders ───────────────────────────────────────────────────────────
+#
+# One board per screen (64×32, 4x6 font):
+#   y=0..7   title bar, e.g. "NFL PASS TD", centred, white on dim blue
+#   rows     "1 BURROW  CIN 32"  rank grey, name white, team dim, value yellow
+# 4 rows sit on baselines 13/19/25/31, 3 rows on 15/23/31.
+
+_LEADER_BAR = (0, 30, 110)
+_LEADER_ROW_Y = {3: [15, 23, 31], 4: [13, 19, 25, 31]}
+
+
+def _leader_title(title: str) -> str:
+    """Drop the league prefix when the title is too wide ('TEAM RUNS '26')."""
+    if len(title) * _CW > MATRIX_W and " " in title:
+        title = title.split(" ", 1)[1]
+    return title[: MATRIX_W // _CW]
+
+
+def render_leaders(canvas, board: dict) -> None:
+    canvas.Clear()
+    _fill_rect(canvas, 0, 0, MATRIX_W - 1, 7, *_LEADER_BAR)
+    title = _leader_title(board.get("title", ""))
+    white = _color(255, 255, 255)
+    _draw_text(canvas, title, _center_x(title, 0, MATRIX_W), 6, white)
+
+    rows = board.get("rows") or []
+    ys = _LEADER_ROW_Y[3 if len(rows) <= 3 else 4]
+    grey = _color(110, 110, 110)
+    dim = _color(120, 150, 200)
+    yellow = _color(255, 200, 0)
+    for row, y in zip(rows, ys):
+        _draw_text(canvas, str(row.get("rank", ""))[:1], 0, y, grey)
+        value = str(row.get("value", ""))[:6]
+        value_x = MATRIX_W - len(value) * _CW
+        _draw_text(canvas, value, value_x, y, yellow)
+        name_end = value_x - 2
+        team = str(row.get("team", ""))[:3]
+        if team:
+            team_x = name_end - len(team) * _CW
+            _draw_text(canvas, team, team_x, y, dim)
+            name_end = team_x - 2
+        chars = max(0, (name_end - 6) // _CW)
+        _draw_text(canvas, str(row.get("name", ""))[:chars], 6, y, white)

@@ -9,6 +9,7 @@ import {
   removeFavoriteTeam,
 } from "../../services/API";
 import { favoritesForSport } from "../../utility/favorites";
+import LeagueLeadersSection from "../../components/sports/LeagueLeadersSection";
 
 // Leagues — sorted alphabetically at render
 const SPORTS = [
@@ -260,6 +261,8 @@ export default function SportsSettings() {
           </div>
         )}
       </div>
+
+      <LeagueLeadersSection sport={sport} />
 
       {(mut.isError || favMut.isError) && (
         <div className="m-card" style={{ borderLeft: "3px solid #d9534f" }}>

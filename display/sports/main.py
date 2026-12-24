@@ -34,6 +34,8 @@ DETAILS_TTL = 15  # re-fetch game details (players/fouls)
 PANEL_CYCLE = 15  # seconds between stat views (focus mode)
 OVERVIEW_CYCLE = 20  # seconds per game pair (overview mode)
 PEEK_SECONDS = 30  # "show now" on a game the locks exclude
+LEADERS_REFRESH = 300  # re-fetch league leader boards
+LEADER_SECONDS = 8  # one leader board between games
 _CYCLES_PER_GAME = 2  # full stat cycles before advancing to next game (focus mode)
 
 _NBA_PANEL_VIEWS = ["pts", "ast", "reb", "fouls"]
@@ -303,6 +305,12 @@ def run() -> None:
     last_forced: str = ""  # force_event_id already honoured (one-shot jump)
     peek_event_id: str = ""  # game being shown outside the locked rotation
     peek_until = 0.0
+    # League leaders: one board slots in after each game (or pair), and they
+    # cycle on their own when there are no games.
+    leader_boards: list[dict] = []
+    last_leaders_fetch = 0.0
+    leader_idx = -1
+    leader_until = 0.0
 
     while True:
         now = time.time()
@@ -331,6 +339,10 @@ def run() -> None:
             peek_event_id = ""
             peek_until = 0.0
             details_cache.clear()
+            leader_boards = []
+            last_leaders_fetch = 0.0
+            leader_idx = -1
+            leader_until = 0.0
 
         fetch_scoreboard = cfg["fetch_scoreboard"]
         fetch_details = cfg["fetch_details"]
@@ -351,7 +363,29 @@ def run() -> None:
                 time.sleep(30)
                 continue
 
+        leaders_on = bool(
+            ((settings.get("leaders") or {}).get(sport) or {}).get("enabled")
+        )
+        if not leaders_on:
+            leader_boards = []
+        elif (now - last_leaders_fetch) >= LEADERS_REFRESH:
+            fresh_leaders = api_client.get_leaders(sport)
+            last_leaders_fetch = now
+            if fresh_leaders is not None:
+                leader_boards = fresh_leaders.get("boards") or []
+
         if not games:
+            if leader_boards:
+                # No games today: the leader boards are the show.
+                if now >= leader_until:
+                    leader_idx += 1
+                    leader_until = now + LEADER_SECONDS
+                renderer.render_leaders(
+                    canvas, leader_boards[leader_idx % len(leader_boards)]
+                )
+                canvas = matrix.SwapOnVSync(canvas)
+                time.sleep(1)
+                continue
             renderer.render_no_games(canvas, cfg["label"])
             canvas = matrix.SwapOnVSync(canvas)
             time.sleep(1)
@@ -418,6 +452,23 @@ def run() -> None:
 
         state_locked = [i for i in locked_ids if _find_event(games, i) is not None]
 
+        # A leader board between games. Locked games and "show now" skip them.
+        if (
+            leader_boards
+            and now < leader_until
+            and not peek_event_id
+            and not locked_ids
+        ):
+            renderer.render_leaders(
+                canvas, leader_boards[leader_idx % len(leader_boards)]
+            )
+            # Hold the game timers so the next game gets its full time.
+            last_panel_flip = now
+            last_game_flip = now
+            canvas = matrix.SwapOnVSync(canvas)
+            time.sleep(1)
+            continue
+
         if display_mode == "overview":
             # Group the slate into the (game_a, game_b) pairs overview shows one
             # at a time. For a normal league that's just consecutive games two
@@ -432,6 +483,9 @@ def run() -> None:
             if (now - last_game_flip) >= OVERVIEW_CYCLE:
                 if last_game_flip > 0:
                     game_idx = (game_idx + 1) % pair_count
+                    if leader_boards and not locked_ids:
+                        leader_idx += 1
+                        leader_until = now + LEADER_SECONDS
                 last_game_flip = now
 
             game_a, game_b = pairs[game_idx % pair_count]
@@ -475,6 +529,9 @@ def run() -> None:
                         if panel_flip_count >= len(panel_views) * _CYCLES_PER_GAME:
                             game_idx = (game_idx + 1) % max(len(rotation), 1)
                             panel_flip_count = 0
+                            if leader_boards and not locked_ids:
+                                leader_idx += 1
+                                leader_until = now + LEADER_SECONDS
                     last_panel_flip = now
 
             # Advancing game_idx above may have moved us to a game from another

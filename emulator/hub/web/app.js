@@ -385,8 +385,12 @@ const GAME_COLS = [
 function renderGames() {
   const box = $("dgames");
   const games = dWork && Array.isArray(dWork.games) ? dWork.games : null;
-  box.classList.toggle("hidden", !games);
-  if (!games) return;
+  const boards = dWork && Array.isArray(dWork.boards) ? dWork.boards : null;
+  box.classList.toggle("hidden", !games && !boards);
+  if (!games) {
+    if (boards) renderBoards(box, boards);
+    return;
+  }
   const cols = GAME_COLS.filter(([k]) => games.some((g) => k in g));
   const t = document.createElement("table");
   const head = t.createTHead().insertRow();
@@ -440,6 +444,103 @@ function renderGames() {
     act.append(dup, del);
   });
   box.replaceChildren(t);
+}
+
+// Quick editor for league leaders (/sports/leaders?sport=…): one table per
+// board, one row per ranked line. The display shows boards in this order.
+const BOARD_COLS = [
+  ["rank", "#", 2],
+  ["name", "Name", 12],
+  ["team", "Team", 4],
+  ["value", "Value", 6],
+];
+
+function editInput(obj, key, size) {
+  const input = document.createElement("input");
+  input.value = obj[key] ?? "";
+  input.size = size;
+  input.addEventListener("input", () => {
+    const v = input.value;
+    obj[key] =
+      typeof obj[key] === "number" && v !== "" && !isNaN(v) ? Number(v) : v;
+    $("djson").value = JSON.stringify(dWork, null, 2);
+  });
+  return input;
+}
+
+function smallButton(text, title, onclick) {
+  const b = document.createElement("button");
+  b.className = "tool small";
+  b.textContent = text;
+  b.title = title;
+  b.onclick = onclick;
+  return b;
+}
+
+function renderBoards(box, boards) {
+  const wrap = document.createElement("div");
+  boards.forEach((board, bi) => {
+    const t = document.createElement("table");
+    const top = t.createTHead().insertRow();
+    const titleCell = top.insertCell();
+    titleCell.colSpan = BOARD_COLS.length;
+    titleCell.append(editInput(board, "title", 22));
+    const acts = top.insertCell();
+    if (bi > 0)
+      acts.append(
+        smallButton("↑ first", "Show this board first", () => {
+          boards.splice(bi, 1);
+          boards.unshift(board);
+          setWork(dWork);
+        }),
+      );
+    acts.append(
+      smallButton("copy", "Duplicate this board", () => {
+        const copy = structuredClone(board);
+        copy.key = `${copy.key || "board"}-emu${Date.now() % 1000}`;
+        boards.splice(bi + 1, 0, copy);
+        setWork(dWork);
+      }),
+      smallButton("✕", "Remove this board", () => {
+        boards.splice(bi, 1);
+        setWork(dWork);
+      }),
+    );
+    const head = t.tHead.insertRow();
+    for (const [, label] of BOARD_COLS) head.insertCell().textContent = label;
+    head.insertCell();
+    const body = t.createTBody();
+    const rows = Array.isArray(board.rows) ? board.rows : (board.rows = []);
+    rows.forEach((r, ri) => {
+      const row = body.insertRow();
+      for (const [k, , size] of BOARD_COLS)
+        row.insertCell().append(editInput(r, k, size));
+      row.insertCell().append(
+        smallButton("✕", "Remove this row", () => {
+          rows.splice(ri, 1);
+          setWork(dWork);
+        }),
+      );
+    });
+    if (rows.length < 4) {
+      const add = body.insertRow().insertCell();
+      add.colSpan = BOARD_COLS.length + 1;
+      add.append(
+        smallButton("+ row", "Add a row (the panel shows 4 at most)", () => {
+          const last = rows[rows.length - 1] || {};
+          rows.push({
+            rank: (Number(last.rank) || rows.length) + 1,
+            name: "",
+            team: "",
+            value: "",
+          });
+          setWork(dWork);
+        }),
+      );
+    }
+    wrap.append(t);
+  });
+  box.replaceChildren(wrap);
 }
 
 const STATUS_FOR_STATE = {

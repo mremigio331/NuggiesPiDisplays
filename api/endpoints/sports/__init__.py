@@ -13,6 +13,7 @@ from .teams import router as teams_router
 from .now import router as now_router
 from .get_settings import router as get_settings_router
 from .update_settings import router as update_settings_router
+from .leaders import router as leaders_router
 
 router = APIRouter(prefix="/sports", tags=["sports"])
 router.include_router(nba_router)
@@ -29,3 +30,4 @@ router.include_router(favorites_scoreboard_router)
 router.include_router(teams_router)
 router.include_router(get_settings_router)
 router.include_router(update_settings_router)
+router.include_router(leaders_router)
