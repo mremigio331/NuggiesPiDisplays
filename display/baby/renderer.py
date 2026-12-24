@@ -81,7 +81,27 @@ def _parse(at: str) -> datetime | None:
     return then if then.tzinfo else then.replace(tzinfo=timezone.utc)
 
 
-SWAP_SECONDS = 5  # how long each view (time, then time ago) stays up
+SWAP_SECONDS = 5  # how long each view (time, time ago, today's totals) stays up
+VIEWS = ("time", "ago", "today")
+
+
+def view_for(tick: int, today: dict | None) -> str:
+    """Which view to show at this tick. Today's totals join the cycle only
+    once a feed with ounces has been logged today."""
+    views = VIEWS if (today or {}).get("ounces") else VIEWS[:2]
+    return views[tick % len(views)]
+
+
+def _amount(oz: float) -> str:
+    return f"{oz:g}oz"
+
+
+def today_lines(today: dict | None, key: str) -> tuple:
+    """Today's totals beside each icon: (12.5oz, today) and (4, today)."""
+    today = today or {}
+    if key == "feed":
+        return _amount(today.get("ounces", 0)), "today"
+    return str(today.get("diapers", 0)), "today"
 
 
 def time_lines(at: str | None, now: datetime, use_24h: bool = False) -> tuple:
@@ -121,12 +141,21 @@ def ago_lines(at: str | None, now: datetime) -> tuple:
 
 
 def render(
-    canvas, last: dict, now=None, use_24h: bool = False, show_ago: bool = False
+    canvas,
+    last: dict,
+    now=None,
+    use_24h: bool = False,
+    show_ago: bool = False,
+    view: str | None = None,
+    today: dict | None = None,
 ) -> None:
     """Bottle and the last feed, diaper and the last change.
 
-    show_ago picks the view: the local time and day, or how long ago.
+    view picks what each row shows: "time" (local time and day), "ago" (how
+    long ago) or "today" (today's ounces and counts). show_ago is the older
+    way to ask for "ago".
     """
+    view = view or ("ago" if show_ago else "time")
     now = now or datetime.now(timezone.utc)
     frame = Image.new("RGB", (MATRIX_W, MATRIX_H), (0, 0, 0))
     draw = ImageDraw.Draw(frame)
@@ -136,7 +165,12 @@ def render(
         top = i * _ROW_H
         at = (last.get(key) or {}).get("at")
         _draw_icon(frame, icon, top)
-        big, small = ago_lines(at, now) if show_ago else time_lines(at, now, use_24h)
+        if view == "today":
+            big, small = today_lines(today, key)
+        elif view == "ago":
+            big, small = ago_lines(at, now)
+        else:
+            big, small = time_lines(at, now, use_24h)
         _FONT_TIME.draw(draw, _TEXT_X, top + 1 + 7, big, WHITE)
         if small:
             _FONT_AGO.draw(draw, _TEXT_X, top + 10 + 5, small, color)

@@ -27,6 +27,7 @@ POLL_S = 5  # how often to ask the API for the log
 FRAME_S = 0.5  # ages only change by the minute, so a slow redraw is plenty
 
 _last: dict = {}
+_today: dict = {}
 _use_24h = False
 _lock = threading.Lock()
 
@@ -46,6 +47,8 @@ def _poll_thread():
             if data is not None:  # keep the last good data if the API is down
                 _last.clear()
                 _last.update(data.get("last") or {})
+                _today.clear()
+                _today.update(data.get("today") or {})
         time.sleep(POLL_S)
 
 
@@ -66,9 +69,11 @@ def run():
 
         with _lock:
             last = dict(_last)
+            today = dict(_today)
             use_24h = _use_24h
-        show_ago = int(time.monotonic() // renderer.SWAP_SECONDS) % 2 == 1
-        renderer.render(canvas, last, use_24h=use_24h, show_ago=show_ago)
+        tick = int(time.monotonic() // renderer.SWAP_SECONDS)
+        view = renderer.view_for(tick, today)
+        renderer.render(canvas, last, use_24h=use_24h, view=view, today=today)
         canvas = matrix.SwapOnVSync(canvas)
         time.sleep(FRAME_S)
 

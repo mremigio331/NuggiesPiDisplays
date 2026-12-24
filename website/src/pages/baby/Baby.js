@@ -1,10 +1,26 @@
 import * as React from "react";
-import { useBabyLog, useBabyLogActions, useDeviceNowMs } from "../../hooks/useBabyLog";
+import { useNavigate } from "react-router-dom";
+import {
+  useBabyLog,
+  useBabyLogActions,
+  useBabySettings,
+  useDeviceNowMs,
+} from "../../hooks/useBabyLog";
 import SwitchDisplayButton from "../../components/shared/SwitchDisplayButton";
 
 const TYPES = {
   feed: { label: "Feed", icon: "🍼", color: "#4a9fe8" },
   diaper: { label: "Diaper", icon: "🧷", color: "#f09030" },
+};
+
+const ICON_BTN = {
+  background: "none",
+  border: "none",
+  cursor: "pointer",
+  fontSize: "1.2rem",
+  color: "#5a7a9a",
+  padding: "4px 2px",
+  lineHeight: 1,
 };
 
 // 5m ago, 2h 05m ago, 1d 3h ago.
@@ -44,8 +60,120 @@ function formatHours(h) {
   return minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
 }
 
+const oz = (n) => `${Number(n)} oz`;
+
+// A datetime-local value ("2026-12-24T16:30") for a time in ms, in this phone's zone.
+function localInput(ms) {
+  const d = new Date(ms - new Date(ms).getTimezoneOffset() * 60000);
+  return d.toISOString().slice(0, 16);
+}
+
+function LogCard({ type, data, events, nowMs, todayKey, add, defaultOunces }) {
+  const { label, icon, color } = TYPES[type];
+  const isFeed = type === "feed";
+  const [ounces, setOunces] = React.useState(defaultOunces ?? "");
+  const [earlier, setEarlier] = React.useState(false);
+  const [when, setWhen] = React.useState(() => localInput(nowMs));
+  React.useEffect(() => setOunces(defaultOunces ?? ""), [defaultOunces]);
+
+  const last = data?.last?.[type];
+  const ofType = events.filter((e) => e.type === type);
+  const today = ofType.filter((e) => new Date(e.at).toDateString() === todayKey);
+  const todayOz = today.reduce((sum, e) => sum + (e.ounces || 0), 0);
+  const busy = add.isPending && add.variables?.type === type;
+
+  const log = (at) => {
+    const body = { type };
+    if (isFeed) body.ounces = ounces === "" ? null : Number(ounces);
+    if (at) body.at = new Date(at).toISOString();
+    add.mutate(body, {
+      onSuccess: () => {
+        setEarlier(false);
+        setOunces(defaultOunces ?? "");
+      },
+    });
+  };
+
+  return (
+    <div className="m-card" style={{ margin: 0, textAlign: "center" }}>
+      <div style={{ fontSize: "2rem", lineHeight: 1 }}>{icon}</div>
+      <div style={{ fontWeight: 700, color: "#c0d0e0", marginTop: 6 }}>{label}</div>
+      <div style={{ fontSize: "1.2rem", fontWeight: 700, marginTop: 6 }}>
+        {last ? clock(last.at) : "—"}
+        {isFeed && last?.ounces ? (
+          <span style={{ fontSize: "0.85rem", color: "#8aa0b8" }}> · {oz(last.ounces)}</span>
+        ) : null}
+      </div>
+      <div style={{ fontSize: "0.8rem", color }}>
+        {last ? ago(nowMs - Date.parse(last.at)) : "nothing logged yet"}
+      </div>
+      <div style={{ fontSize: "0.7rem", color: "#5a7a9a", marginTop: 6 }}>
+        {today.length} today{isFeed && todayOz ? ` · ${oz(Math.round(todayOz * 10) / 10)}` : ""} ·
+        every {formatHours(averageGapHours(ofType))}
+      </div>
+
+      {isFeed && (
+        <input
+          className="m-input"
+          type="number"
+          inputMode="decimal"
+          min="0.5"
+          max="20"
+          step="0.5"
+          placeholder="Ounces (optional)"
+          value={ounces}
+          onChange={(e) => setOunces(e.target.value)}
+          style={{ marginTop: 10, textAlign: "center" }}
+        />
+      )}
+
+      {earlier ? (
+        <>
+          <input
+            className="m-input"
+            type="datetime-local"
+            value={when}
+            max={localInput(nowMs)}
+            onChange={(e) => setWhen(e.target.value)}
+            style={{ marginTop: 10 }}
+          />
+          <button
+            className="m-btn m-btn-primary"
+            style={{ marginTop: 8, width: "100%" }}
+            disabled={busy || !when}
+            onClick={() => log(when)}
+          >
+            {busy ? "Saving…" : `Log ${label} at this time`}
+          </button>
+        </>
+      ) : (
+        <button
+          className="m-btn m-btn-primary"
+          style={{ marginTop: 10, width: "100%" }}
+          disabled={busy}
+          onClick={() => log(null)}
+        >
+          {busy ? "Saving…" : `Log ${label} now`}
+        </button>
+      )}
+      <button
+        className="m-btn m-btn-neutral"
+        style={{ marginTop: 6, width: "100%", fontSize: "0.8rem", height: "auto", padding: 6 }}
+        onClick={() => {
+          setWhen(localInput(nowMs));
+          setEarlier((v) => !v);
+        }}
+      >
+        {earlier ? "Use now instead" : "Pick an earlier time"}
+      </button>
+    </div>
+  );
+}
+
 export default function Baby() {
+  const navigate = useNavigate();
   const { data, dataUpdatedAt, isLoading, isError } = useBabyLog();
+  const { data: settings } = useBabySettings();
   const { add, remove } = useBabyLogActions();
   const nowMs = useDeviceNowMs(data, dataUpdatedAt);
 
@@ -65,9 +193,14 @@ export default function Baby() {
         <div className="m-section-title" style={{ margin: 0 }}>
           Baby
         </div>
-        <SwitchDisplayButton mode="baby" />
+        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <SwitchDisplayButton mode="baby" />
+          <button style={ICON_BTN} aria-label="Settings" onClick={() => navigate("/baby/settings")}>
+            ⚙
+          </button>
+        </div>
       </div>
-      <div className="m-section-sub">Tap when the baby is fed or changed</div>
+      <div className="m-section-sub">Log now, or pick an earlier time to fill in</div>
 
       {isLoading ? (
         <div style={{ display: "flex", justifyContent: "center", padding: 40 }}>
@@ -84,38 +217,22 @@ export default function Baby() {
               gap: 10,
             }}
           >
-            {Object.entries(TYPES).map(([type, { label, icon, color }]) => {
-              const last = data?.last?.[type];
-              const ofType = events.filter((e) => e.type === type);
-              const today = ofType.filter((e) => new Date(e.at).toDateString() === todayKey);
-              return (
-                <div key={type} className="m-card" style={{ margin: 0, textAlign: "center" }}>
-                  <div style={{ fontSize: "2rem", lineHeight: 1 }}>{icon}</div>
-                  <div style={{ fontWeight: 700, color: "#c0d0e0", marginTop: 6 }}>{label}</div>
-                  <div style={{ fontSize: "1.2rem", fontWeight: 700, marginTop: 6 }}>
-                    {last ? clock(last.at) : "—"}
-                  </div>
-                  <div style={{ fontSize: "0.8rem", color }}>
-                    {last ? ago(nowMs - Date.parse(last.at)) : "nothing logged yet"}
-                  </div>
-                  <div style={{ fontSize: "0.7rem", color: "#5a7a9a", marginTop: 6 }}>
-                    {today.length} today · every {formatHours(averageGapHours(ofType))}
-                  </div>
-                  <button
-                    className="m-btn m-btn-primary"
-                    style={{ marginTop: 10, width: "100%" }}
-                    disabled={add.isPending}
-                    onClick={() => add.mutate(type)}
-                  >
-                    {add.isPending && add.variables === type ? "Saving…" : `Log ${label}`}
-                  </button>
-                </div>
-              );
-            })}
+            {Object.keys(TYPES).map((type) => (
+              <LogCard
+                key={type}
+                type={type}
+                data={data}
+                events={events}
+                nowMs={nowMs}
+                todayKey={todayKey}
+                add={add}
+                defaultOunces={settings?.default_ounces}
+              />
+            ))}
           </div>
           {(add.isError || remove.isError) && (
             <div className="m-section-sub" style={{ color: "#e05050", marginTop: 8 }}>
-              That did not save. Try again.
+              {add.error?.response?.data?.detail ?? "That did not save. Try again."}
             </div>
           )}
 
@@ -156,6 +273,9 @@ export default function Baby() {
                       <span style={{ flex: 1 }}>
                         <span style={{ color: t.color, fontWeight: 700 }}>{t.label}</span>{" "}
                         {clock(e.at)}
+                        {e.ounces ? (
+                          <span style={{ color: "#8aa0b8" }}> · {oz(e.ounces)}</span>
+                        ) : null}
                       </span>
                       <button
                         aria-label={`Delete ${t.label} at ${clock(e.at)}`}

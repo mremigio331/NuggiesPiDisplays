@@ -243,10 +243,13 @@ export const showWeatherView = (view) => updateWeatherSettings({ force_view: vie
 export const lockWeatherView = (view) => updateWeatherSettings({ locked_view: view });
 export const geocodeLocation = (q) => handle(api.get("/weather/geocode", { params: { q } }));
 
-// Baby log. GET returns { now, last:{feed,diaper}, events:[{id,type,at}] } newest first.
+// Baby log. GET returns { now, last:{feed,diaper}, events:[{id,type,at,ounces?}] } newest first.
+// POST { type, at?, ounces? }: no `at` logs now; no `ounces` key uses the default.
 export const getBabyLog = (limit = 50) => handle(api.get("/baby/log", { params: { limit } }));
 export const addBabyLog = (body) => handle(api.post("/baby/log", body));
 export const deleteBabyLog = (id) => handle(api.delete(`/baby/log/${id}`));
+export const getBabySettings = () => handle(api.get("/baby/settings"));
+export const updateBabySettings = (body) => handle(api.put("/baby/settings", body));
 
 // Device Info: { hostname, mdns_name, ip, stats, settings:{stats,temp_unit} }.
 export const getDeviceInfo = () => handle(api.get("/device-info"));

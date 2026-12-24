@@ -14,6 +14,7 @@ import Flight from "./pages/flight/Flight";
 import FlightSettings from "./pages/flight/FlightSettings";
 import Text from "./pages/text/Text";
 import Baby from "./pages/baby/Baby";
+import BabySettings from "./pages/baby/BabySettings";
 import DeviceInfo from "./pages/device/DeviceInfo";
 import TextSettings from "./pages/text/TextSettings";
 import System from "./pages/system/System";
@@ -43,6 +44,7 @@ export default function NuggiesDisplay() {
         <Route path="/flight/settings" element={<FlightSettings />} />
         <Route path="/text" element={<Text />} />
         <Route path="/baby" element={<Baby />} />
+        <Route path="/baby/settings" element={<BabySettings />} />
         <Route path="/device" element={<DeviceInfo />} />
         <Route path="/text/settings" element={<TextSettings />} />
         <Route path="/sports" element={<Sports />} />

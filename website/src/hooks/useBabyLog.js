@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { addBabyLog, deleteBabyLog, getBabyLog } from "../services/API";
+import { addBabyLog, deleteBabyLog, getBabyLog, getBabySettings } from "../services/API";
 
 // Polls so a feed logged from Siri or another phone shows up without a reload.
 export function useBabyLog() {
@@ -15,7 +15,8 @@ export function useBabyLog() {
 export function useBabyLogActions() {
   const qc = useQueryClient();
   const done = () => qc.invalidateQueries({ queryKey: ["babyLog"] });
-  const add = useMutation({ mutationFn: (type) => addBabyLog({ type }), onSuccess: done });
+  // body: { type, at?, ounces? }
+  const add = useMutation({ mutationFn: (body) => addBabyLog(body), onSuccess: done });
   const remove = useMutation({ mutationFn: (id) => deleteBabyLog(id), onSuccess: done });
   return { add, remove };
 }
@@ -31,4 +32,8 @@ export function useDeviceNowMs(data, dataUpdatedAt) {
   }, []);
   if (!data?.now || !dataUpdatedAt) return tick;
   return Date.parse(data.now) + (tick - dataUpdatedAt);
+}
+
+export function useBabySettings() {
+  return useQuery({ queryKey: ["babySettings"], queryFn: getBabySettings, staleTime: 60000 });
 }

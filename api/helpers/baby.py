@@ -15,6 +15,8 @@ from pathlib import Path
 
 from filelock import FileLock
 
+from helpers.config import read_settings, write_settings
+
 logger = logging.getLogger(__name__)
 
 _PATH = Path(__file__).resolve().parents[1] / "baby_log.json"
@@ -22,6 +24,7 @@ _LOCK = Path(str(_PATH) + ".lock")
 
 EVENT_TYPES = ("feed", "diaper")
 MAX_EVENTS = 1000
+MAX_OUNCES = 20
 _FUTURE_SLACK = timedelta(minutes=5)
 
 
@@ -49,6 +52,9 @@ def _valid(event) -> bool:
     try:
         _parse(event.get("at", ""))
     except (ValueError, AttributeError):
+        return False
+    oz = event.get("ounces")
+    if oz is not None and not isinstance(oz, (int, float)):
         return False
     return True
 
@@ -92,14 +98,30 @@ def now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def add_event(event_type: str, at: str | None = None) -> dict:
-    """Log a feed or diaper change at `at` (ISO time), or now. Raises ValueError."""
+def clean_ounces(value) -> float | None:
+    """Ounces rounded to a tenth, or None. Raises ValueError when out of range."""
+    if value is None or value == "":
+        return None
+    oz = round(float(value), 1)
+    if not 0 < oz <= MAX_OUNCES:
+        raise ValueError(f"ounces must be more than 0 and at most {MAX_OUNCES}")
+    return oz
+
+
+def add_event(
+    event_type: str, at: str | None = None, ounces: float | None = None
+) -> dict:
+    """Log a feed or diaper change at `at` (ISO time), or now. A feed can carry
+    ounces. Raises ValueError."""
     if event_type not in EVENT_TYPES:
         raise ValueError(f"type must be one of {EVENT_TYPES}")
     when = _parse(at) if at else now()
     if when > now() + _FUTURE_SLACK:
         raise ValueError("time is in the future")
     event = {"id": uuid.uuid4().hex[:12], "type": event_type, "at": _iso(when)}
+    oz = clean_ounces(ounces) if event_type == "feed" else None
+    if oz is not None:
+        event["ounces"] = oz
     with FileLock(_LOCK):
         events = _read()
         events.append(event)
@@ -123,4 +145,47 @@ def snapshot(limit: int = 50) -> dict:
         events = _read()
     events.sort(key=lambda e: e["at"], reverse=True)
     last = {t: next((e for e in events if e["type"] == t), None) for t in EVENT_TYPES}
-    return {"now": _iso(now()), "last": last, "events": events[:limit]}
+    return {
+        "now": _iso(now()),
+        "last": last,
+        "today": _today(events),
+        "events": events[:limit],
+    }
+
+
+def _today(events: list) -> dict:
+    """Counts and feed ounces since midnight in the device's time zone."""
+    today = now().astimezone().date()
+    out = {"feeds": 0, "diapers": 0, "ounces": 0.0}
+    for e in events:
+        if _parse(e["at"]).astimezone().date() != today:
+            continue
+        if e["type"] == "feed":
+            out["feeds"] += 1
+            out["ounces"] += e.get("ounces") or 0
+        else:
+            out["diapers"] += 1
+    out["ounces"] = round(out["ounces"], 1)
+    return out
+
+
+# ── Settings ────────────────────────────────────────────────────────────────
+
+DEFAULT_SETTINGS = {"default_ounces": None}
+
+
+def read_baby_settings() -> dict:
+    raw = read_settings().get("baby")
+    raw = raw if isinstance(raw, dict) else {}
+    try:
+        oz = clean_ounces(raw.get("default_ounces"))
+    except (TypeError, ValueError):
+        oz = None
+    return {**DEFAULT_SETTINGS, "default_ounces": oz}
+
+
+def save_baby_settings(baby: dict) -> dict:
+    settings = read_settings()
+    settings["baby"] = baby
+    write_settings(settings)
+    return read_baby_settings()

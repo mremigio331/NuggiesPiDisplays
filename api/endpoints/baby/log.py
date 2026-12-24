@@ -22,6 +22,9 @@ _previous_mode: str | None = None
 class LogBody(BaseModel):
     type: Literal["feed", "diaper"]
     at: str | None = None  # ISO time; omit for now
+    # Feed only. Omit to use the default from Baby settings (Siri, shortcuts);
+    # send null to log a feed with no amount.
+    ounces: float | None = None
     show_seconds: int = Field(0, ge=0, le=120)  # 0 = leave the display alone
 
 
@@ -87,7 +90,10 @@ async def get_log(limit: int = Query(50, ge=1, le=500)):
 @router.post("/log")
 async def add_log(body: LogBody):
     try:
-        event = baby.add_event(body.type, body.at)
+        ounces = body.ounces
+        if "ounces" not in body.model_fields_set:
+            ounces = baby.read_baby_settings()["default_ounces"]
+        event = baby.add_event(body.type, body.at, ounces)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     logger.info(f"Baby log: {event['type']} at {event['at']}")
@@ -106,3 +112,22 @@ async def delete_log(event_id: str):
     if not baby.delete_event(event_id):
         raise HTTPException(status_code=404, detail="no such event")
     return JSONResponse({"deleted": event_id})
+
+
+class BabySettingsBody(BaseModel):
+    # null clears the default
+    default_ounces: float | None = None
+
+
+@router.get("/settings")
+async def get_settings():
+    return JSONResponse(baby.read_baby_settings())
+
+
+@router.put("/settings")
+async def update_settings(body: BabySettingsBody):
+    try:
+        oz = baby.clean_ounces(body.default_ounces)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return JSONResponse(baby.save_baby_settings({"default_ounces": oz}))
