@@ -10,6 +10,8 @@ if [[ $EUID -ne 0 ]]; then
 fi
 
 USER="${SUDO_USER:-$(whoami)}"
+# Kept for run_update, which re-runs the freshly pulled setup.sh with the same flags.
+_ORIG_ARGS=("$@")
 # On disk, not /tmp: /tmp is a small RAM disk on newer Pi OS (~200 MB on a
 # 512 MB Pi) and the clone + pip build of rgbmatrix overflowed it.
 RGBMATRIX_REPO="/var/tmp/rpi-rgb-led-matrix"
@@ -862,13 +864,14 @@ verify_permissions() {
     echo "--- Verifying permissions (provisioning-time gate)..."
 
     local SUDOERS_FILE="/etc/sudoers.d/nuggies-display"
-    local PYTHON BASH REBOOT POWEROFF SYSTEMCTL CHMOD IPTABLES
+    local PYTHON BASH REBOOT POWEROFF SYSTEMCTL CHMOD IPTABLES TIMEDATECTL
     PYTHON=$(command -v python3)
     BASH=$(command -v bash)
     REBOOT=$(command -v reboot 2>/dev/null || echo /usr/sbin/reboot)
     POWEROFF=$(command -v poweroff 2>/dev/null || echo /usr/sbin/poweroff)
     SYSTEMCTL=$(command -v systemctl 2>/dev/null || echo /usr/bin/systemctl)
     CHMOD=$(command -v chmod 2>/dev/null || echo /usr/bin/chmod)
+    TIMEDATECTL=$(command -v timedatectl 2>/dev/null || echo /usr/bin/timedatectl)
     IPTABLES=$(command -v iptables 2>/dev/null || echo /usr/sbin/iptables)
 
     local failures=0
@@ -942,6 +945,16 @@ verify_permissions() {
     _probe_nopasswd "pgrep (no-match sentinel)" \
         /usr/bin/pgrep -f nuggies-verify-no-match
     _probe_setup_sh
+    # Setting the zone it already has changes nothing.
+    local current_tz
+    current_tz=$(timedatectl show -p Timezone --value 2>/dev/null || true)
+    if [[ -n "$current_tz" ]]; then
+        _probe_nopasswd "timedatectl set-timezone (current zone, no change)" \
+            "$TIMEDATECTL" set-timezone "$current_tz"
+    else
+        _assert_sudoers_line "grant: timedatectl set-timezone" \
+            "$USER ALL=(ALL) NOPASSWD: $TIMEDATECTL set-timezone *"
+    fi
 
     # === ASSERTED: grants that cannot be executed as a live test ===
     # Six display scripts (they seize the LED matrix):
@@ -1097,6 +1110,13 @@ _PRE_PULL_SHA=""
 _UPDATE_STAGE=""
 pull_latest() {
     _UPDATE_STAGE=$(read_update_stage)
+    # Second pass (see run_update): the old setup.sh already pulled, so keep its
+    # pre-pull SHA and do not pull again.
+    if [[ -n "${NUGGIES_SETUP_REEXEC:-}" ]]; then
+        _PRE_PULL_SHA="${NUGGIES_PRE_PULL_SHA:-}"
+        echo "--- Code already pulled ($_PRE_PULL_SHA -> $(git -C "$SCRIPT_DIR" rev-parse --short HEAD)); running the new setup.sh."
+        return 0
+    fi
     echo "--- Pulling latest code (stage: $_UPDATE_STAGE${BRANCH:+, OVERRIDDEN by --branch $BRANCH})..."
     _PRE_PULL_SHA=$(git -C "$SCRIPT_DIR" rev-parse HEAD 2>/dev/null || echo "")
 
@@ -1225,6 +1245,18 @@ run_update() {
 
     # One pull for the whole run; per-component skip logic keys off its diff.
     pull_latest
+
+    # Bash read this script's functions before the pull, so this run still has
+    # the OLD setup_sudoers and verify_permissions. A grant added in the pulled
+    # setup.sh (like timedatectl set-timezone) would not be written until the
+    # next update. When the pull changed setup.sh, hand over to the new copy
+    # once. exec skips the EXIT trap; the new run sets its own and clears the lock.
+    if [[ -z "${NUGGIES_SETUP_REEXEC:-}" ]] && component_behind setup.sh; then
+        echo "--- setup.sh changed in this pull — continuing with the new version..."
+        trap - EXIT
+        NUGGIES_SETUP_REEXEC=1 NUGGIES_PRE_PULL_SHA="$_PRE_PULL_SHA" \
+            exec bash "$SCRIPT_DIR/setup.sh" "${_ORIG_ARGS[@]}"
+    fi
 
     # Run only the requested components (plain --update selects all four). Order:
     # system first (config), then api/display (deps), then website (bundle).
