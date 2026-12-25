@@ -95,6 +95,12 @@ class RailroadEnabled(BaseModel):
     enabled: bool
 
 
+class RailroadEnabledBulk(BaseModel):
+    enabled: bool
+    # Omit for every station; send the filtered list to change only those.
+    station_ids: list[str] | None = None
+
+
 class RailroadCurrent(BaseModel):
     station_id: str
 
@@ -133,6 +139,22 @@ def _add_railroad_routes(rr) -> None:
         save_transit(transit)
         return JSONResponse(public_view(read_transit()))
 
+    def set_enabled_bulk(body: RailroadEnabledBulk):
+        """Select all / Deselect all: turn many stations on or off at once."""
+        known = rr.stations()
+        ids = (
+            set(known)
+            if body.station_ids is None
+            else {s for s in body.station_ids if s in known}
+        )
+        transit = read_transit()
+        off = [s for s in transit[key]["disabled"] if s not in ids]
+        if not body.enabled:
+            off += [s for s in known if s in ids]
+        transit[key]["disabled"] = off
+        save_transit(transit)
+        return JSONResponse(public_view(read_transit()))
+
     def set_current(body: RailroadCurrent):
         if body.station_id not in rr.stations():
             raise HTTPException(404, "Unknown station")
@@ -165,6 +187,7 @@ def _add_railroad_routes(rr) -> None:
     add(f"/{key}/lines", lines, methods=["GET"])
     add(f"/{key}/settings", update, methods=["PUT"])
     add(f"/{key}/enabled", set_enabled, methods=["PUT"])
+    add(f"/{key}/enabled/bulk", set_enabled_bulk, methods=["PUT"])
     add(f"/{key}/current", set_current, methods=["PUT"])
     add(f"/{key}/next", next_trains, methods=["GET"])
 

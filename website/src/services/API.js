@@ -122,6 +122,9 @@ export const updateRailroadSettings = (rr, body) =>
   handle(api.put(`/mta/transit/${rr}/settings`, body));
 export const setRailroadEnabled = (rr, station_id, enabled) =>
   handle(api.put(`/mta/transit/${rr}/enabled`, { station_id, enabled }));
+// station_ids omitted = every station.
+export const setRailroadEnabledBulk = (rr, enabled, station_ids) =>
+  handle(api.put(`/mta/transit/${rr}/enabled/bulk`, { enabled, station_ids }));
 export const setRailroadCurrent = (rr, station_id) =>
   handle(api.put(`/mta/transit/${rr}/current`, { station_id }));
 export const getRailroadNext = (rr) => handle(api.get(`/mta/transit/${rr}/next`));
@@ -151,6 +154,9 @@ export const setCurrentStation = (station) => handle(api.put("/mta/stations/curr
 export const getEnabledStations = () => handle(api.get("/mta/stations/enabled"));
 export const setStationEnabled = (id, enabled) =>
   handle(api.put(`/mta/stations/${encodeURIComponent(id)}/enabled`, { enabled }));
+// station_ids omitted = every station.
+export const setStationsEnabled = (enabled, station_ids) =>
+  handle(api.put("/mta/stations/enabled", { enabled, station_ids }));
 
 // Stocks
 export const getStocksSettings = () => handle(api.get("/stonks/settings"));

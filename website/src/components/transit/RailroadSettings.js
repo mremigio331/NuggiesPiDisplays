@@ -4,10 +4,12 @@ import { useDebounce } from "../../hooks/useDebounce";
 import {
   getRailroadStations,
   setRailroadEnabled,
+  setRailroadEnabledBulk,
   updateRailroadSettings,
 } from "../../services/API";
 import { TRANSIT_KEY, errorText } from "../../hooks/useTransit";
 import { useNotify } from "../../hooks/useNotify";
+import SelectAllButtons from "../mta/SelectAllButtons";
 
 // Like the subway: every station is on by default, rotation picks one at
 // random, and any station can be switched off here.
@@ -58,6 +60,15 @@ export default function RailroadSettings({ railroad, settings: north }) {
         return n;
       });
     }
+  };
+
+  const [bulkBusy, setBulkBusy] = React.useState(false);
+  const setMany = async (on) => {
+    setBulkBusy(true);
+    // No filter: every station. With one: only the stations shown.
+    const ids = q ? filtered.map((s) => s.id) : undefined;
+    await apply(() => setRailroadEnabledBulk(rr, on, ids));
+    setBulkBusy(false);
   };
 
   return (
@@ -125,6 +136,12 @@ export default function RailroadSettings({ railroad, settings: north }) {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           style={{ marginBottom: 8 }}
+        />
+        <SelectAllButtons
+          shown={filtered.length}
+          filtering={Boolean(q)}
+          busy={bulkBusy}
+          onSet={setMany}
         />
         <div
           style={{

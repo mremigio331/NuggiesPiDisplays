@@ -2,7 +2,8 @@ import * as React from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useDebounce } from "../../hooks/useDebounce";
 import { useNotify } from "../../hooks/useNotify";
-import { setStationEnabled } from "../../services/API";
+import { setStationEnabled, setStationsEnabled } from "../../services/API";
+import SelectAllButtons from "./SelectAllButtons";
 
 export default function StationCycleList({ allStations, enabledStations }) {
   const qc = useQueryClient();
@@ -42,6 +43,22 @@ export default function StationCycleList({ allStations, enabledStations }) {
     }
   };
 
+  const [bulkBusy, setBulkBusy] = React.useState(false);
+  const setMany = async (enabled) => {
+    setBulkBusy(true);
+    const id = start(enabled ? "Selecting stations…" : "Deselecting stations…");
+    try {
+      // No filter: every station. With one: only the stations shown.
+      await setStationsEnabled(enabled, debouncedSearch ? filtered : undefined);
+      qc.invalidateQueries({ queryKey: ["enabledStations"] });
+      ok(id, enabled ? "Stations selected" : "Stations deselected");
+    } catch (err) {
+      fail(id, err);
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
   return (
     <div className="m-card">
       <div className="m-card-title">
@@ -60,6 +77,12 @@ export default function StationCycleList({ allStations, enabledStations }) {
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         style={{ marginBottom: 8 }}
+      />
+      <SelectAllButtons
+        shown={filtered.length}
+        filtering={Boolean(debouncedSearch)}
+        busy={bulkBusy}
+        onSet={setMany}
       />
       <div
         style={{ maxHeight: 320, overflowY: "auto", border: "1px solid #1a2a40", borderRadius: 8 }}
