@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import re
 import subprocess
 import threading
 from dataclasses import dataclass, field
@@ -8,6 +9,10 @@ from datetime import datetime, timezone
 from helpers.process import _PROJECT_ROOT
 
 logger = logging.getLogger(__name__)
+
+# Commits the release pipeline makes itself (.github/workflows/release-pipeline.yml),
+# e.g. "ci: build website/dist for 2728b21". Hidden from the update list.
+_CI_COMMIT = re.compile(r"^ci:\s", re.IGNORECASE)
 
 CHECK_INTERVAL_SECONDS = 3600  # 1 hour
 
@@ -121,6 +126,10 @@ def _fetch_and_compare() -> UpdateStatus:
         r = subprocess.run(cmd, capture_output=True, text=True)
         return [line for line in r.stdout.splitlines() if line.strip()]
 
+    def _shown(subjects: list[str]) -> list[str]:
+        """Drop the release pipeline's own commits from the "What's included" list."""
+        return [s for s in subjects if not _CI_COMMIT.match(s)]
+
     branch = subprocess.run(
         ["git", "-C", str(_PROJECT_ROOT), "rev-parse", "--abbrev-ref", "HEAD"],
         capture_output=True,
@@ -157,15 +166,16 @@ def _fetch_and_compare() -> UpdateStatus:
 
     range_ = f"HEAD..{target_ref}"
     commits_behind = _count(range_)
-    commits = _commit_subjects(range_) if commits_behind > 0 else []
+    commits = _shown(_commit_subjects(range_)) if commits_behind > 0 else []
 
     # Per-component breakdown: for each component, the commits in the pending
-    # range that touched its paths. behind = len(those commits). A component
+    # range that touched its paths. behind = len(those commits), CI commits
+    # included (a new website/dist bundle is still a change). A component
     # with behind == 0 did not change and the UI can mark it up to date.
     components: dict = {}
     for name, paths in COMPONENT_PATHS.items():
         c = _commit_subjects(range_, paths=paths) if commits_behind > 0 else []
-        components[name] = {"behind": len(c), "commits": c}
+        components[name] = {"behind": len(c), "commits": _shown(c)}
 
     logger.info(
         "Update check: stage=%s target=%s behind=%s components=%s",
