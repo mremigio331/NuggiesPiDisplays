@@ -568,21 +568,22 @@ def run() -> None:
             game_cfg = _cfg_for_game(game, cfg)
             panel_views = game_cfg["panel_views"]
 
-            # Sports without live detail endpoints (e.g. MLB) skip panel cycling when live
+            # Sports without live detail endpoints (e.g. MLB) keep one panel when
+            # live, but still move on to the next game on the same timer.
             skip_cycle = not game_cfg["live_details"] and game.get("state") == "in"
 
-            if not skip_cycle:
-                if (now - last_panel_flip) >= PANEL_CYCLE:
-                    if last_panel_flip > 0:
+            if (now - last_panel_flip) >= PANEL_CYCLE:
+                if last_panel_flip > 0:
+                    if not skip_cycle:
                         panel_idx = (panel_idx + 1) % len(panel_views)
-                        panel_flip_count += 1
-                        if panel_flip_count >= len(panel_views) * _CYCLES_PER_GAME:
-                            game_idx = (game_idx + 1) % max(len(rotation), 1)
-                            panel_flip_count = 0
-                            if leader_boards and not locked_ids:
-                                leader_idx += 1
-                                leader_until = now + LEADER_SECONDS
-                    last_panel_flip = now
+                    panel_flip_count += 1
+                    if panel_flip_count >= len(panel_views) * _CYCLES_PER_GAME:
+                        game_idx = (game_idx + 1) % max(len(rotation), 1)
+                        panel_flip_count = 0
+                        if leader_boards and not locked_ids:
+                            leader_idx += 1
+                            leader_until = now + LEADER_SECONDS
+                last_panel_flip = now
 
             # Advancing game_idx above may have moved us to a game from another
             # league — re-resolve so the renderer and panels match this game.
