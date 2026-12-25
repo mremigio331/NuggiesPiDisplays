@@ -6,8 +6,39 @@ import requests
 
 logger = logging.getLogger(__name__)
 
-_ESPN_BASE = "http://site.api.espn.com/apis/site/v2/sports"
+_ESPN_BASE = "https://site.api.espn.com/apis/site/v2/sports"
 _HEADERS = {"User-Agent": "Mozilla/5.0"}
+
+# ESPN serves the same API from two hosts. Akamai sometimes answers 403
+# "Access Denied" on one of them for a whole network (seen on
+# site.api.espn.com, Dec 2026) while the other still works. On a 403 we retry
+# the same path on the other host and keep using whichever one worked.
+_ESPN_HOSTS = ("site.api.espn.com", "site.web.api.espn.com")
+_good_host = _ESPN_HOSTS[0]
+
+
+def espn_get(url: str, timeout: float = 10) -> requests.Response:
+    """GET an ESPN API url, switching hosts when one is blocked (403)."""
+    global _good_host
+    host = next((h for h in _ESPN_HOSTS if f"//{h}/" in url), None)
+    if host is None:
+        resp = requests.get(url, timeout=timeout, headers=_HEADERS)
+        resp.raise_for_status()
+        return resp
+    order = [_good_host] + [h for h in _ESPN_HOSTS if h != _good_host]
+    resp = None
+    for h in order:
+        resp = requests.get(
+            url.replace(f"//{host}/", f"//{h}/", 1), timeout=timeout, headers=_HEADERS
+        )
+        if resp.status_code != 403:
+            if h != _good_host:
+                logger.warning(f"ESPN: {_good_host} is blocked (403); using {h}")
+                _good_host = h
+            break
+    resp.raise_for_status()
+    return resp
+
 
 # sport key → ESPN league path.
 ESPN_LEAGUE_PATHS: dict[str, str] = {
@@ -328,9 +359,7 @@ class ESPNClient:
         cached = self._cache.get(url)
         if cached and (time.time() - cached[0]) < self._ttl:
             return cached[1]
-        resp = requests.get(url, timeout=10, headers=_HEADERS)
-        resp.raise_for_status()
-        data = resp.json()
+        data = espn_get(url).json()
         self._cache[url] = (time.time(), data)
         return data
 

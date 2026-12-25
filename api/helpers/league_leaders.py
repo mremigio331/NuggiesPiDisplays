@@ -23,6 +23,8 @@ import time
 
 import requests
 
+from helpers.espn_client import espn_get
+
 logger = logging.getLogger(__name__)
 
 TIMEOUT_S = 15
@@ -264,9 +266,7 @@ def _get(url: str) -> dict:
         hit = _cache.get(url)
         if hit and time.time() - hit[0] < CACHE_S:
             return hit[1]
-    resp = requests.get(url, timeout=TIMEOUT_S)
-    resp.raise_for_status()
-    data = resp.json()
+    data = espn_get(url, timeout=TIMEOUT_S).json()
     with _lock:
         _cache[url] = (time.time(), data)
     return data
