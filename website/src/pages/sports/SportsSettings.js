@@ -42,6 +42,7 @@ export default function SportsSettings() {
   });
 
   const displayMode = settings?.display_mode ?? "focus";
+  const gameSeconds = settings?.game_seconds ?? 60;
   const sport = settings?.sport ?? "nba";
   const favTeams = favoritesForSport(settings, sport);
 
@@ -168,13 +169,29 @@ export default function SportsSettings() {
           </button>
         </div>
         <div className="m-form-desc">
-          <strong style={{ color: "#ccc" }}>Focus</strong> — one game at a time with a full stats
-          panel cycling through points, assists, rebounds, and fouls. Advances to the next game
-          after two full cycles (~2 min).
+          <strong style={{ color: "#ccc" }}>Focus</strong> — one game at a time with its stat
+          screens (like points, assists, rebounds and fouls). Each screen shows once, then the next
+          game comes up.
         </div>
         <div className="m-form-desc" style={{ marginTop: 6 }}>
-          <strong style={{ color: "#ccc" }}>Overview</strong> — cycles through all games every 8
-          seconds showing just the score and game status. Good for nights with many games.
+          <strong style={{ color: "#ccc" }}>Overview</strong> — two games at a time, 20 seconds each
+          pair, showing just the score and game status. Good for nights with many games.
+        </div>
+        <div className="m-toggle-row" style={{ marginTop: 10 }}>
+          <div className="m-toggle-label">Time per game (Focus)</div>
+          <div style={{ display: "flex", gap: 8 }}>
+            {[30, 60].map((s) => (
+              <button
+                key={s}
+                className={`m-btn ${gameSeconds === s ? "m-btn-active" : "m-btn-neutral"}`}
+                style={{ padding: "3px 12px" }}
+                disabled={mut.isPending}
+                onClick={() => mut.mutate({ game_seconds: s })}
+              >
+                {s === 60 ? "1 min" : "30 s"}
+              </button>
+            ))}
+          </div>
         </div>
         <div className="m-form-desc" style={{ marginTop: 6 }}>
           Locking a game from the scoreboard overrides both: the matrix stays on that game, full

@@ -69,6 +69,8 @@ class SportsSettingsBody(BaseModel):
     cycle_interval_seconds: int | None = None
     sport: str | None = None
     display_mode: str | None = None
+    # Focus mode: seconds to show all of one game's stat screens (30 or 60).
+    game_seconds: int | None = None
     # One-shot "show this game now" — the display jumps to it, then resumes
     # cycling. The display consumes it once, so it is not cleared here.
     # Game locks are a list with timestamps; see locks.py.
@@ -93,6 +95,8 @@ async def update_sports_settings(body: SportsSettingsBody):
             {"error": f"display_mode must be one of {sorted(_VALID_DISPLAY_MODES)}"},
             status_code=422,
         )
+    if body.game_seconds is not None and body.game_seconds not in (30, 60):
+        return JSONResponse({"error": "game_seconds must be 30 or 60"}, status_code=422)
     if body.force_event_id and not _locks.valid_event_id(body.force_event_id):
         return JSONResponse(
             {
@@ -114,6 +118,8 @@ async def update_sports_settings(body: SportsSettingsBody):
         sports["sport"] = body.sport
     if body.display_mode is not None:
         sports["display_mode"] = body.display_mode
+    if body.game_seconds is not None:
+        sports["game_seconds"] = body.game_seconds
     if body.force_event_id is not None:
         sports["force_event_id"] = body.force_event_id
     # Any write is a chance to persist normal form: drop expired locks and

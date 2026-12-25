@@ -22,6 +22,8 @@ async def get_sports_settings():
     sports = dict(all_settings.get("sports", {}))
     sports["locked_games"] = _locks.read(sports)
     sports["favorite_teams"] = _favorites.read_all(sports)
+    if sports.get("game_seconds") not in (30, 60):
+        sports["game_seconds"] = 60
     sports.pop("locked_event_id", None)  # superseded by locked_games
     sports["leaders"] = league_leaders.normalize(sports.get("leaders"))
     sports["locked_leaders"] = [

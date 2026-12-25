@@ -711,6 +711,19 @@ def _render_right_stat(
         _draw_text(canvas, val_str, val_x, text_y, white)
 
 
+# The stat screen on now: when it started and how long it shows. main.py sets
+# it on every screen change, so a list longer than 4 rows splits the screen's
+# time across its pages and every page shows before the screen changes.
+SCREEN = {"start": 0.0, "seconds": 15.0}
+
+
+def _page(pages: int) -> int:
+    if pages <= 1:
+        return 0
+    per = max(SCREEN["seconds"] / pages, 1.0)
+    return int((time.time() - SCREEN["start"]) // per) % pages
+
+
 def render_game(canvas, game: dict, details: dict | None, panel_view: str) -> None:
     """Render a full frame.
 
@@ -1473,7 +1486,7 @@ def _render_hockey_right_event_list(
         return
 
     pages = (len(events) - 1) // 4 + 1
-    page = (int(time.time()) // 15) % pages if pages > 1 else 0
+    page = _page(pages)
     page_events = events[page * 4 : page * 4 + 4]
 
     for ev, y in zip(page_events, [13, 19, 25, 31]):
@@ -1654,7 +1667,7 @@ def _render_soccer_right_goals(canvas, game: dict, details: dict | None) -> None
 
     # Show up to 4 goals, paginate if more
     if len(goals) > 4:
-        page = (int(time.time()) // 15) % ((len(goals) - 1) // 4 + 1)
+        page = _page((len(goals) - 1) // 4 + 1)
         page_goals = goals[page * 4 : page * 4 + 4]
     else:
         page_goals = goals[:4]
@@ -1979,7 +1992,7 @@ def _render_football_right_scoring(canvas, game: dict, details: dict | None) -> 
         return
 
     pages = (len(plays) - 1) // 4 + 1
-    page = (int(time.time()) // 15) % pages if pages > 1 else 0
+    page = _page(pages)
     page_plays = plays[page * 4 : page * 4 + 4]
 
     # team | play type | quarter — fixed columns so nothing runs together

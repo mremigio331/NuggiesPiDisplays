@@ -31,13 +31,15 @@ SCOREBOARD_REFRESH = 60  # re-fetch scoreboard when no live game
 LIVE_REFRESH = 5  # re-fetch scoreboard when a game is live
 UPCOMING_TTL = 300  # re-fetch records/leaders for upcoming games
 DETAILS_TTL = 15  # re-fetch game details (players/fouls)
-PANEL_CYCLE = 15  # seconds between stat views (focus mode)
+# Focus mode shows every stat screen of a game once, in this many seconds in
+# all (Sports Settings: 60 by default, or 30).
+GAME_SECONDS_DEFAULT = 60
+GAME_SECONDS_CHOICES = (30, 60)
 OVERVIEW_CYCLE = 20  # seconds per game pair (overview mode)
 PEEK_SECONDS = 30  # "show now" on a game the locks exclude
 LEADERS_REFRESH = 300  # re-fetch league leader boards
 LEADER_SECONDS = 8  # one leader board between games
 LEADER_SHOW_SECONDS = 30  # "Show" on a leader board from the website
-_CYCLES_PER_GAME = 2  # full stat cycles before advancing to next game (focus mode)
 
 _NBA_PANEL_VIEWS = ["pts", "ast", "reb", "fouls"]
 _MLB_POST_VIEWS = ["hits", "rbi"]
@@ -463,6 +465,9 @@ def run() -> None:
         # make the index point at the wrong game (the bug where Show landed on
         # the past game instead of the requested one).
         display_mode = settings.get("display_mode", "focus")
+        game_seconds = settings.get("game_seconds", GAME_SECONDS_DEFAULT)
+        if game_seconds not in GAME_SECONDS_CHOICES:
+            game_seconds = GAME_SECONDS_DEFAULT
         if display_mode == "focus" and cfg.get("aggregated"):
             live = [g for g in rotation if g.get("state") == "in"]
             rest = [g for g in rotation if g.get("state") != "in"]
@@ -572,18 +577,21 @@ def run() -> None:
             # live, but still move on to the next game on the same timer.
             skip_cycle = not game_cfg["live_details"] and game.get("state") == "in"
 
-            if (now - last_panel_flip) >= PANEL_CYCLE:
+            screen_seconds = game_seconds / max(len(panel_views), 1)
+            if (now - last_panel_flip) >= screen_seconds:
                 if last_panel_flip > 0:
                     if not skip_cycle:
                         panel_idx = (panel_idx + 1) % len(panel_views)
                     panel_flip_count += 1
-                    if panel_flip_count >= len(panel_views) * _CYCLES_PER_GAME:
+                    if panel_flip_count >= len(panel_views):
                         game_idx = (game_idx + 1) % max(len(rotation), 1)
                         panel_flip_count = 0
                         if leader_boards and not locked_ids:
                             leader_idx += 1
                             leader_until = now + LEADER_SECONDS
                 last_panel_flip = now
+                renderer.SCREEN["start"] = now
+                renderer.SCREEN["seconds"] = screen_seconds
 
             # Advancing game_idx above may have moved us to a game from another
             # league — re-resolve so the renderer and panels match this game.
